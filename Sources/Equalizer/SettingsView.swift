@@ -1,12 +1,12 @@
 import CoreAudio
 import SwiftUI
 
-// MARK: Ajustes (⌘,)
+// MARK: Settings (⌘,)
 
 struct SettingsView: View {
     @Environment(EQModel.self) private var model
 
-    /// Código do idioma → nome no próprio idioma (não se traduz).
+    /// Language code → name in that language (never translated).
     static let languages: [(code: String, name: String)] = [
         ("en", "English"), ("pt-BR", "Português (Brasil)"), ("es", "Español"), ("fr", "Français"), ("de", "Deutsch"),
         ("it", "Italiano"), ("ja", "日本語"), ("ko", "한국어"), ("zh-Hans", "简体中文"),
@@ -64,7 +64,7 @@ struct SettingsView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// Idioma escolhido no app (vazio = segue o sistema). Lê só o domínio do app, não o global.
+    /// Language chosen in the app (empty = follow the system). Reads only the app domain, not the global one.
     static func currentOverride() -> String {
         let domain = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
         return (domain["AppleLanguages"] as? [String])?.first ?? ""

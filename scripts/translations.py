@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Gera Resources/Localization/<idioma>.lproj/{Localizable,InfoPlist}.strings.
+"""Generates Resources/Localization/<language>.lproj/{Localizable,InfoPlist}.strings.
 
-A chave é o texto em inglês exatamente como está no código (inclusive o apóstrofo ’ e as reticências …).
-Texto com interpolação vira %@ na chave. Para adicionar um idioma: inclua o código em LANGS, uma coluna em
-cada entrada e o código em CFBundleLocalizations (Resources/Info.plist) e em SettingsView.languages.
+The key is the English text exactly as it appears in the code (including the ’ apostrophe and the … ellipsis).
+Interpolated text becomes %@ in the key. To add a language: add its code to LANGS, a column to every
+entry, and the code to CFBundleLocalizations (Resources/Info.plist) and SettingsView.languages.
 
-Uso: python3 scripts/translations.py
+Usage: python3 scripts/translations.py
 """
 import os
 
 LANGS = ["pt-BR", "es", "fr", "de", "it", "ja", "ko", "zh-Hans"]
 
-# chave (en) → traduções na ordem de LANGS
+# key (en) → translations in LANGS order
 T = {
-    # aparelho / saída
+    # device / output
     "Built-in": ["Integrado", "Integrado", "Intégré", "Integriert", "Integrato", "内蔵", "내장", "内建"],
     "Display": ["Monitor", "Pantalla", "Écran", "Display", "Monitor", "ディスプレイ", "디스플레이", "显示器"],
     "Audio output": ["Saída de áudio", "Salida de audio", "Sortie audio", "Audioausgang", "Uscita audio", "オーディオ出力", "오디오 출력", "音频输出"],
@@ -87,7 +87,7 @@ T = {
     "Bass": ["Graves", "Graves", "Basses", "Bass", "Bassi", "低音", "저음", "低音"],
     "Voice": ["Voz", "Voz", "Voix", "Stimme", "Voce", "ボーカル", "보컬", "人声"],
     "Treble": ["Brilho", "Agudos", "Aigus", "Höhen", "Alti", "高音", "고음", "高音"],
-    # chamadas / microfone
+    # calls / microphone
     "Keep volume during calls": ["Manter o volume durante chamadas", "Mantener el volumen durante llamadas", "Garder le volume pendant les appels", "Lautstärke bei Anrufen beibehalten", "Mantieni il volume durante le chiamate", "通話中も音量を維持", "통화 중 볼륨 유지", "通话时保持音量"],
     "Don’t use the headset microphone": ["Não usar o microfone do fone", "No usar el micrófono de los auriculares", "Ne pas utiliser le micro du casque", "Headset-Mikrofon nicht verwenden", "Non usare il microfono delle cuffie", "ヘッドセットのマイクを使わない", "헤드셋 마이크 사용 안 함", "不使用耳机麦克风"],
     "Sound": ["Som", "Sonido", "Son", "Klang", "Suono", "サウンド", "사운드", "声音"],
@@ -99,7 +99,7 @@ T = {
     "Microphone for calls": ["Microfone das chamadas", "Micrófono para llamadas", "Micro pour les appels", "Mikrofon für Anrufe", "Microfono per le chiamate", "通話用マイク", "통화용 마이크", "通话麦克风"],
     "Automatic": ["Automático", "Automático", "Automatique", "Automatisch", "Automatico", "自動", "자동", "自动"],
     "Call detected · volume preserved": ["Chamada detectada · volume preservado", "Llamada detectada · volumen mantenido", "Appel détecté · volume préservé", "Anruf erkannt · Lautstärke beibehalten", "Chiamata rilevata · volume mantenuto", "通話を検出・音量を維持中", "통화 감지됨 · 볼륨 유지 중", "检测到通话 · 已保持音量"],
-    # ajustes / barra de menus
+    # settings / menu bar
     "Language": ["Idioma", "Idioma", "Langue", "Sprache", "Lingua", "言語", "언어", "语言"],
     "System Default": ["Padrão do sistema", "Predeterminado del sistema", "Langue du système", "Systemstandard", "Predefinita di sistema", "システムのデフォルト", "시스템 기본값", "系统默认"],
     "Restart Tono to apply the new language.": ["Reabra o Tono para aplicar o novo idioma.", "Reinicia Tono para aplicar el nuevo idioma.", "Relancez Tono pour appliquer la nouvelle langue.", "Starte Tono neu, um die Sprache zu übernehmen.", "Riavvia Tono per applicare la nuova lingua.", "新しい言語を適用するにはTono を再起動してください。", "새 언어를 적용하려면 Tono를 다시 시작하세요.", "重新启动Tono 以应用新语言。"],
@@ -107,7 +107,7 @@ T = {
     "Open Tono…": ["Abrir Tono…", "Abrir Tono…", "Ouvrir Tono…", "Tono öffnen …", "Apri Tono…", "Tono を開く…", "Tono 열기…", "打开 Tono…"],
     "Settings…": ["Ajustes…", "Ajustes…", "Réglages…", "Einstellungen …", "Impostazioni…", "設定…", "설정…", "设置…"],
     "Quit": ["Sair", "Salir", "Quitter", "Beenden", "Esci", "終了", "종료", "退出"],
-    # erros
+    # errors
     "The output device isn’t available. Connect it and try again.": ["A saída de áudio não está disponível. Conecte o aparelho e tente de novo.", "La salida de audio no está disponible. Conéctala y vuelve a intentarlo.", "La sortie audio n’est pas disponible. Connectez-la et réessayez.", "Das Ausgabegerät ist nicht verfügbar. Verbinde es und versuche es erneut.", "L’uscita audio non è disponibile. Collegala e riprova.", "出力装置を利用できません。接続してから再試行してください。", "출력 기기를 사용할 수 없습니다. 연결한 후 다시 시도하세요.", "输出设备不可用。请连接后重试。"],
     "The output device disconnected. The equalizer turns back on when it reconnects.": ["A saída de áudio desconectou. O equalizador volta sozinho quando ela reconectar.", "La salida de audio se desconectó. El ecualizador se reactivará cuando vuelva a conectarse.", "La sortie audio s’est déconnectée. L’égaliseur se réactivera à la reconnexion.", "Das Ausgabegerät wurde getrennt. Der Equalizer schaltet sich beim Verbinden wieder ein.", "L’uscita audio si è disconnessa. L’equalizzatore si riattiverà alla riconnessione.", "出力装置の接続が切れました。再接続するとイコライザが自動でオンになります。", "출력 기기의 연결이 끊겼습니다. 다시 연결되면 이퀄라이저가 켜집니다.", "输出设备已断开。重新连接后均衡器会自动开启。"],
     "Couldn’t create the audio callback": ["Não foi possível criar o callback de áudio", "No se pudo crear el callback de audio", "Impossible de créer le rappel audio", "Audio-Callback konnte nicht erstellt werden", "Impossibile creare il callback audio", "オーディオコールバックを作成できませんでした", "오디오 콜백을 만들 수 없습니다", "无法创建音频回调"],
@@ -155,9 +155,9 @@ def write(path: str, pairs):
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Resources", "Localization")
 for table in (T, INFO):
     for k, vs in table.items():
-        assert len(vs) == len(LANGS), f"{k}: {len(vs)} traduções, esperado {len(LANGS)}"
+        assert len(vs) == len(LANGS), f"{k}: {len(vs)} translations, expected {len(LANGS)}"
 
-# inglês: só os textos que não são o próprio texto da chave (presets e Info.plist)
+# English: only the texts that differ from their key (presets and Info.plist)
 write(os.path.join(root, "en.lproj", "Localizable.strings"),
       [(k, k) for k in T if not k.startswith("preset.")] +
       [("preset.flat", "Original"), ("preset.bassBoost", "Bass Boost"), ("preset.bassMax", "Deep Bass"),
@@ -172,4 +172,4 @@ write(os.path.join(root, "en.lproj", "InfoPlist.strings"),
 for i, lang in enumerate(LANGS):
     write(os.path.join(root, f"{lang}.lproj", "Localizable.strings"), [(k, v[i]) for k, v in T.items()])
     write(os.path.join(root, f"{lang}.lproj", "InfoPlist.strings"), [(k, v[i]) for k, v in INFO.items()])
-print(f"{len(T)} textos × {len(LANGS) + 1} idiomas → {os.path.normpath(root)}")
+print(f"{len(T)} strings × {len(LANGS) + 1} languages → {os.path.normpath(root)}")

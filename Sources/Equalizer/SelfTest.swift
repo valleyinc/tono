@@ -1,7 +1,7 @@
 import CoreAudio
 import Foundation
 
-/// `QCYEqualizer --selftest`: valida o DSP e abre o pipeline real por 2 s no fone selecionado.
+/// `Tono --selftest`: checks the DSP and runs the real pipeline for 2 s on the current output.
 enum SelfTest {
     static func run() -> Int32 {
         var ok = true
@@ -11,9 +11,9 @@ enum SelfTest {
         for (f, g) in [(31.0, 6.0), (1000, -9), (16000, 12)] {
             let b = Biquad.peaking(freq: f, gainDB: g, q: EQModel.q, sampleRate: 48_000)
             let m = b.magnitudeDB(at: f, sampleRate: 48_000)
-            expect(abs(m - g) < 0.01, "peaking \(Int(f)) Hz \(g) dB → \(String(format: "%.3f", m)) dB no centro")
+            expect(abs(m - g) < 0.01, "peaking \(Int(f)) Hz \(g) dB → \(String(format: "%.3f", m)) dB at center")
         }
-        // senoide 1 kHz com +6 dB em 1 kHz deve sair ~2x (antes do soft clip)
+        // a 1 kHz sine with +6 dB at 1 kHz should come out ~2x (before the soft clip)
         let p = EQProcessor()
         p.update(filters: [Biquad.peaking(freq: 1000, gainDB: 6, q: 1.41, sampleRate: 48_000)], preampDB: 0, bypass: false)
         let n = 4096
@@ -25,9 +25,9 @@ enum SelfTest {
             p.process(input: &il, output: &ol)
         } }
         let tail = stride(from: n, to: 2 * n, by: 2).map { abs(outBuf[$0]) }.max()!
-        expect(abs(tail - 0.399) < 0.01, "senoide 0,2 @1 kHz com +6 dB → pico \(String(format: "%.3f", tail)) (esperado ≈0,399)")
+        expect(abs(tail - 0.399) < 0.01, "sine 0.2 @1 kHz with +6 dB → peak \(String(format: "%.3f", tail)) (expected ≈0.399)")
 
-        // "Original": bandas em 0 e pré-amp 0 → saída idêntica à entrada, inclusive picos em 0 dBFS
+        // "Original": bands at 0 and preamp 0 → output identical to input, including 0 dBFS peaks
         let flat = EQProcessor()
         flat.update(filters: EQModel.frequencies.map { Biquad.peaking(freq: $0, gainDB: 0, q: EQModel.q, sampleRate: 48_000) },
                     preampDB: 0, bypass: false)
@@ -38,15 +38,15 @@ enum SelfTest {
             var ol = AudioBufferList(mNumberBuffers: 1, mBuffers: AudioBuffer(mNumberChannels: 2, mDataByteSize: UInt32(ob.count), mData: ob.baseAddress))
             flat.process(input: &il, output: &ol)
         } }
-        expect(hot == hotOut, "Original é transparente: saída idêntica à entrada (picos em 0 dBFS intactos)")
+        expect(hot == hotOut, "Original is transparent: output identical to input (0 dBFS peaks intact)")
 
-        print("Dispositivos")
+        print("Devices")
         let devs = OutputDevice.all()
         for d in devs { print("  • \(d.name) [\(d.uid)] \(Int(d.sampleRate)) Hz\(d.isBluetooth ? " BT" : "")") }
-        guard let target = devs.first(where: { $0.id == OutputDevice.defaultOutputID() }) ?? devs.first else { print("  ✗ nenhuma saída"); return 1 }
-        print("  processo próprio no HAL: \(CA.ownProcessObject().map(String.init) ?? "não encontrado")")
+        guard let target = devs.first(where: { $0.id == OutputDevice.defaultOutputID() }) ?? devs.first else { print("  ✗ no output device"); return 1 }
+        print("  own process in the HAL: \(CA.ownProcessObject().map(String.init) ?? "not found")")
 
-        print("Pipeline real em \(target.name) (2 s)")
+        print("Real pipeline on \(target.name) (2 s)")
         let engine = TapEQEngine()
         do {
             try engine.start(outputUID: target.uid)
@@ -60,19 +60,19 @@ enum SelfTest {
                 RunLoop.main.run(until: Date().addingTimeInterval(0.01))
                 maxPeak = max(maxPeak, engine.processor.peak[0], engine.processor.peak[1])
             }
-            print("  pico capturado do sistema: \(String(format: "%.4f", maxPeak))\(maxPeak == 0 ? " (silêncio — permissão de captura de áudio pendente?)" : "")")
+            print("  peak captured from the system: \(String(format: "%.4f", maxPeak))\(maxPeak == 0 ? " (silence — audio capture permission pending?)" : "")")
             for line in engine.diagnostics() { print("  · \(line)") }
             let lat = engine.processor.outputLatencyFrames
-            print("  · latência de saída: \(lat) quadros (\(Int(Double(lat) / engine.sampleRate * 1000)) ms) — o espectro atrasa isso")
+            print("  · output latency: \(lat) frames (\(Int(Double(lat) / engine.sampleRate * 1000)) ms) — the spectrum is delayed by this")
             let tapRate = engine.tapSampleRate()
-            expect(tapRate == engine.sampleRate, "captura na taxa do aparelho (\(Int(tapRate)) Hz): sem reamostragem")
+            expect(tapRate == engine.sampleRate, "capture at the device rate (\(Int(tapRate)) Hz): no resampling")
             let cycles = engine.processor.cycles.pointee
-            expect(cycles > 10, "IOProc rodando: \(cycles) ciclos a \(Int(engine.sampleRate)) Hz")
+            expect(cycles > 10, "IOProc running: \(cycles) cycles at \(Int(engine.sampleRate)) Hz")
             engine.stop()
         } catch {
             expect(false, "start: \(error.localizedDescription)")
         }
-        print(ok ? "TUDO OK" : "FALHOU")
+        print(ok ? "ALL OK" : "FAILED")
         return ok ? 0 : 1
     }
 }

@@ -1,16 +1,16 @@
 import CoreAudio
 import SwiftUI
 
-// Janela principal e peças comuns. Cada cartão mora no próprio arquivo:
-// DeviceCard, SettingsCards (som + chamadas), EqualizerCard, Controls (slider, chave, ⓘ) e SettingsView (⌘,).
+// Main window and shared pieces. Each card lives in its own file:
+// DeviceCard, SettingsCards (sound + calls), EqualizerCard, Controls (slider, switch, ⓘ) and SettingsView (⌘,).
 
-// MARK: - Formatação
+// MARK: - Formatting
 
 func freqNumber(_ f: Double) -> String { f >= 1000 ? "\(Int(f / 1000))" : "\(Int(f))" }
 func freqUnit(_ f: Double) -> String { f >= 1000 ? "kHz" : "Hz" }
 func freqShort(_ f: Double) -> String { f >= 1000 ? "\(Int(f / 1000))k" : "\(Int(f))" }
 
-/// "+4,5" · "−3" · "0" — respeita o separador decimal do sistema e usa o sinal de menos tipográfico.
+/// "+4.5" · "−3" · "0" — follows the system decimal separator and uses the typographic minus sign.
 func dbLabel(_ v: Double) -> String {
     let r = (v * 10).rounded() / 10
     if abs(r) < 0.05 { return "0" }
@@ -18,7 +18,7 @@ func dbLabel(_ v: Double) -> String {
     return (r > 0 ? "+" : "\u{2212}") + s
 }
 
-// MARK: - Glass com fallback
+// MARK: - Glass with fallback
 
 extension View {
     @ViewBuilder
@@ -40,23 +40,23 @@ extension View {
         }
     }
 
-    /// Superfície de conteúdo: preenchimento discreto que acompanha claro/escuro, sem borda.
+    /// Content surface: a subtle fill that follows light/dark mode, no border.
     func contentPanel() -> some View {
         background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.primary.opacity(0.045)))
     }
 }
 
-/// Imagem e descrição do aparelho de saída. Fotos opcionais em Resources/Artwork para modelos conhecidos;
-/// para o resto, um SF Symbol escolhido pelo nome e pelo tipo de conexão.
+/// Image and description of the output device: an illustration for headphones;
+/// for everything else, an SF Symbol chosen by name and connection type.
 enum DeviceArtwork {
-    /// Ilustração própria (scripts/make-artwork.swift) para qualquer fone de ouvido; o resto usa SF Symbols.
-    /// Nenhuma foto de fabricante no projeto.
+    /// Original illustration (scripts/make-artwork.swift) for any headphones; everything else uses SF Symbols.
+    /// No manufacturer photos in the project.
     static func photo(for d: OutputDevice?) -> NSImage? {
         guard let d, isHeadphones(d) else { return nil }
         return NSImage(named: "Headphones")
     }
 
-    /// Fone de cabeça: AirPods Max/Beats pelo nome; Bluetooth em geral, exceto caixas de som e fones intra-auriculares.
+    /// Over-ear headphones: AirPods Max/headphones by name; Bluetooth in general, except speakers and earbuds.
     static func isHeadphones(_ d: OutputDevice) -> Bool {
         let n = d.name.lowercased()
         if n.contains("airpods max") || n.contains("headphone") || n.contains("headset") { return true }
@@ -76,7 +76,7 @@ enum DeviceArtwork {
         switch d.transport {
         case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE: return "headphones"
         case kAudioDeviceTransportTypeBuiltIn:
-            // o nome do aparelho embutido traz o modelo do Mac ("Speakers (MacBook Air)", "Alto-falantes (iMac)")
+            // the built-in device name includes the Mac model ("Speakers (MacBook Air)", "Alto-falantes (iMac)")
             if n.contains("macbook") { return "laptopcomputer" }
             if n.contains("imac") { return "desktopcomputer" }
             if n.contains("studio display") { return "display" }
@@ -99,7 +99,7 @@ enum DeviceArtwork {
     }
 }
 
-/// Rótulo de seção no estilo de apps de periféricos: pequeno, caixa alta, espaçado.
+/// Section label in the style of peripheral apps: small, uppercase, tracked.
 struct SectionLabel: View {
     let text: LocalizedStringKey
     init(_ text: LocalizedStringKey) { self.text = text }
@@ -112,14 +112,14 @@ struct SectionLabel: View {
     }
 }
 
-// MARK: - Janela principal
+// MARK: - Main window
 //
-// Linguagem de app de acessório (referência: Logi Tune): cartões lisos sobre fundo neutro, ajustes em
-// lista (nome à esquerda, valor/chave à direita), uma única cor de destaque, nada de brilho ou neon.
-// À esquerda o aparelho e os ajustes; à direita o cartão do equalizador.
+// Accessory-app look: flat cards on a neutral background, settings as a list (name on the left,
+// value/switch on the right), a single accent color, no glow or neon.
+// Settings and the device on the left; the equalizer card on the right.
 
 extension View {
-    /// Cartão liso: preenchimento do tema e contorno finíssimo.
+    /// Flat card: theme fill and a hairline outline.
     func card() -> some View {
         background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.card))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.stroke, lineWidth: 0.5))
@@ -134,7 +134,7 @@ struct ContentView: View {
         VStack(spacing: 0) {
             TopBar()
             HStack(alignment: .top, spacing: 14) {
-                // configurações em cima (rolam se faltar altura); o aparelho fica fixo embaixo, sempre visível
+                // settings on top (scroll when short on height); the device stays pinned below, always visible
                 VStack(spacing: 12) {
                     SettingsScroller()
                     DeviceCard().padding(.trailing, 10)
@@ -145,18 +145,18 @@ struct ContentView: View {
             }
             .padding(.horizontal, 16)
         }
-        .ignoresSafeArea(.container, edges: .top) // a barra de título é nossa (nome + seletor de saída)
+        .ignoresSafeArea(.container, edges: .top) // the title bar is ours (name + output picker)
         .frame(minWidth: 820, minHeight: 600)
         .background(Theme.window)
         .tint(Theme.accent(scheme))
     }
 }
 
-/// Barra superior própria, alinhada aos botões de semáforo: nome do app à esquerda, saída à direita.
+/// Custom top bar, aligned with the traffic lights: app name on the left, output on the right.
 struct TopBar: View {
     var body: some View {
         HStack(spacing: 8) {
-            Text(verbatim: "Tono").font(.system(size: 13, weight: .semibold)) // nome do app: não se traduz
+            Text(verbatim: "Tono").font(.system(size: 13, weight: .semibold)) // app name: never translated
             Spacer()
             OutputPicker()
         }
@@ -195,13 +195,13 @@ struct OutputPicker: View {
     }
 }
 
-// MARK: Linhas de ajuste
+// MARK: Setting rows
 
-/// Uma linha da lista: rótulo (com ⓘ opcional) à esquerda, controle ou valor à direita.
+/// A list row: label (with optional ⓘ) on the left, control or value on the right.
 struct SettingRow<Trailing: View>: View {
     let title: LocalizedStringKey
     var info: String? = nil
-    var caption: String? = nil // explicação curta, sempre visível, embaixo do título
+    var caption: String? = nil // short explanation, always visible, under the title
     @ViewBuilder let trailing: Trailing
 
     var body: some View {
@@ -214,7 +214,7 @@ struct SettingRow<Trailing: View>: View {
                 }
             }
             .padding(.vertical, caption == nil ? 0 : 9)
-            .layoutPriority(1) // o rótulo nunca é espremido pelo controle
+            .layoutPriority(1) // the label is never squeezed by the control
             Spacer(minLength: 8)
             trailing
         }
@@ -223,7 +223,7 @@ struct SettingRow<Trailing: View>: View {
     }
 }
 
-/// Título de seção dentro do cartão de configurações.
+/// Section title inside the settings card.
 struct SectionHeader: View {
     let text: LocalizedStringKey
     init(_ text: LocalizedStringKey) { self.text = text }

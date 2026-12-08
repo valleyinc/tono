@@ -2,10 +2,10 @@ import Accelerate
 import Foundation
 import QuartzCore
 
-/// Analisador de espectro para a UI: FFT de 2048 pontos (~46 ms) sobre as amostras que estão saindo
-/// no aparelho *agora* (lidas atrasadas pela latência de saída), reduzida a faixas em escala log
-/// (20 Hz–20 kHz), com inclinação de +3 dB/oitava (música "rosa" aparece reta). Ataque imediato e
-/// queda rápida: as barras acompanham a batida.
+/// Spectrum analyzer for the UI: a 2048-point FFT (~46 ms) over the samples leaving the device
+/// *right now* (read behind by the output latency), reduced to log-spaced bands (20 Hz–20 kHz),
+/// with a +3 dB/octave tilt (pink-ish music looks flat). Instant attack and fast decay:
+/// the bars follow the beat.
 final class SpectrumAnalyzer {
     static let bands = 160
     static let floorDB: Float = -90
@@ -26,10 +26,10 @@ final class SpectrumAnalyzer {
         re = .init(repeating: 0, count: n / 2); im = re; mags = re
     }
 
-    /// Atualiza `levels` (dB) a partir do buffer do processador. Chame a cada quadro de tela.
+    /// Updates `levels` (dB) from the processor buffer. Call once per display frame.
     func update(from p: EQProcessor, sampleRate fs: Double, active: Bool) {
-        // posição "tocando agora": o que foi escrito há `latência` quadros, interpolado pelo relógio
-        // entre um bloco de IO e outro (senão a imagem anda aos saltos de buffer)
+        // "playing now" position: what was written `latency` frames ago, interpolated by the clock
+        // between IO blocks (otherwise the picture jumps in buffer-sized steps)
         let w = p.scopeWrite.pointee
         let now = CACurrentMediaTime()
         if w != lastWrite { lastWrite = w; lastWriteTime = now }
@@ -52,7 +52,7 @@ final class SpectrumAnalyzer {
                 vDSP.absolute(split, result: &mags)
             }
         }
-        // escala: FFT real do vDSP sai ×2; janela Hann tem ganho coerente 0,5 → amplitude = mag / (n/2) / 0,5 / 2
+        // scale: vDSP real FFT is ×2; Hann window coherent gain 0.5 → amplitude = mag / (n/2) / 0.5 / 2
         let scale = 1 / Float(n) * 2
         let binHz = fs / Double(n)
         for b in 0..<Self.bands {
@@ -63,9 +63,9 @@ final class SpectrumAnalyzer {
             lo = min(max(lo, 1), n / 2 - 1); hi = min(max(hi, lo + 1), n / 2)
             var m: Float = 0
             for k in lo..<hi { m = max(m, mags[k]) }
-            let tilt = Float(3 * log2(fc / 1000)) // +3 dB/oitava em torno de 1 kHz
+            let tilt = Float(3 * log2(fc / 1000)) // +3 dB/octave around 1 kHz
             let db = max(20 * log10(max(m * scale, 1e-9)) + tilt, Self.floorDB)
-            // sobe na hora, desce rápido (~90 dB/s a 60 fps): segue a batida sem tremer
+            // rises instantly, falls fast (~90 dB/s at 60 fps): follows the beat without jitter
             levels[b] = db > levels[b] ? levels[b] + (db - levels[b]) * 0.85 : max(db, levels[b] - 1.5)
         }
     }

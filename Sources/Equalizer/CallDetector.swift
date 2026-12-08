@@ -1,18 +1,18 @@
 import CoreAudio
 import Foundation
 
-/// Sabe se algum OUTRO processo está capturando microfone — condição necessária para o macOS aplicar
-/// o ducking de chamadas. Escreve o resultado num ponteiro que a thread de áudio lê sem lock.
+/// Knows whether some OTHER process is capturing the microphone — required for macOS to apply call
+/// ducking. Writes the result to a pointer the audio thread reads without a lock.
 ///
-/// O HAL notifica mudanças na lista de processos, mas (macOS 26) NÃO notifica IsRunningInput por
-/// processo; por isso há também uma leitura a cada 50 ms — é o que limita o atraso ao fim da chamada.
+/// The HAL notifies process-list changes but (macOS 26) does NOT notify per-process IsRunningInput;
+/// so there's also a 50 ms poll — that's what bounds the delay when a call ends.
 final class CallDetector {
     let active: UnsafeMutablePointer<Bool>
     private let queue = DispatchQueue(label: "equalizer.calls")
     private var watched: [AudioObjectID: AudioObjectPropertyListenerBlock] = [:]
     private var listBlock: AudioObjectPropertyListenerBlock?
     private let me = CA.ownProcessObject()
-    /// Só para testes automatizados: PIDs a ignorar (ex.: o processo monitor). EQ_IGNORE_PIDS=123,456
+    /// Automated tests only: PIDs to ignore (e.g. the monitor process). EQ_IGNORE_PIDS=123,456
     private let ignoredPIDs = Set((ProcessInfo.processInfo.environment["EQ_IGNORE_PIDS"] ?? "")
         .split(separator: ",").compactMap { pid_t($0) })
     private var timer: DispatchSourceTimer?
@@ -47,7 +47,7 @@ final class CallDetector {
         }
     }
 
-    /// Roda na `queue`.
+    /// Runs on `queue`.
     private func rescan() {
         let procs: [AudioObjectID] = CA.array(CA.system, kAudioHardwarePropertyProcessObjectList)
         let current = Set(procs.filter { $0 != me && !ignoredPIDs.contains(CA.scalar($0, kAudioProcessPropertyPID, default: pid_t(0))) })
@@ -64,8 +64,8 @@ final class CallDetector {
     }
 
     private func evaluate() {
-        // chamada = captura E reprodução no mesmo processo (WhatsApp, FaceTime, Meet…). Só captura
-        // (Siri, gravadores, leitores de tap) não dispara o ducking do processamento de voz.
+        // call = capture AND playback in the same process (WhatsApp, FaceTime, Meet…). Capture alone
+        // (Siri, recorders, tap readers) doesn't trigger voice-processing ducking.
         active.pointee = watched.keys.contains {
             CA.scalar($0, kAudioProcessPropertyIsRunningInput, default: UInt32(0)) != 0
                 && CA.scalar($0, kAudioProcessPropertyIsRunningOutput, default: UInt32(0)) != 0

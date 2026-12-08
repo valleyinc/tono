@@ -2,8 +2,8 @@ import CoreAudio
 import Foundation
 import Observation
 
-/// Controles simples para quem não quer mexer em 10 bandas. Cada um move várias bandas com pesos,
-/// então convivem com o ajuste fino: o valor exibido é a média ponderada das bandas que ele cobre.
+/// Simple controls for people who don't want to touch 10 bands. Each one moves several weighted bands,
+/// so they coexist with fine-tuning: the value shown is the weighted average of the bands it covers.
 enum ToneControl: String, CaseIterable, Identifiable {
     case bass, voice, brilliance
     var id: String { rawValue }
@@ -25,8 +25,8 @@ enum ToneControl: String, CaseIterable, Identifiable {
     }
 }
 
-/// Preset embutido: `name` é um identificador estável ("bassBoost"), exibido traduzido.
-/// Preset do usuário: `name` é o texto que ele digitou, exibido como está.
+/// Built-in preset: `name` is a stable identifier ("bassBoost"), shown translated.
+/// User preset: `name` is the text the user typed, shown as is.
 struct Preset: Identifiable, Hashable, Codable {
     var id: String { name }
     let name: String
@@ -41,7 +41,7 @@ struct Preset: Identifiable, Hashable, Codable {
 @MainActor @Observable
 final class EQModel {
     nonisolated static let frequencies: [Double] = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
-    nonisolated static let q = 1.41 // ~1 oitava por banda
+    nonisolated static let q = 1.41 // ~1 octave per band
     nonisolated static let range = -12.0...12.0
 
     nonisolated static let builtInPresets: [Preset] = [
@@ -60,32 +60,32 @@ final class EQModel {
         Preset(name: "classical", gains: [4, 3, 2, 1, -1, -1, 0, 2, 3, 4]),
     ]
 
-    /// Nomes da versão 1 (QCY Equalizer, em português) → identificadores atuais.
+    /// Version 1 names (QCY Equalizer, in Portuguese) → current identifiers.
     private static let legacyPresetIDs = [
         "Flat": "flat", "Graves+": "bassBoost", "Super Graves": "bassMax", "Agudos+": "trebleBoost",
         "Loudness": "loudness", "Vocal": "vocal", "Podcast": "podcast", "Rock": "rock", "Pop": "pop",
         "Eletrônica": "electronic", "Hip-Hop": "hipHop", "Jazz": "jazz", "Clássica": "classical",
     ]
 
-    // MARK: estado publicado
+    // MARK: published state
     var gains: [Double] = Array(repeating: 0, count: frequencies.count) { didSet { parametersChanged() } }
-    var preamp: Double = 0 { didSet { parametersChanged() } }   // dB, ajuste manual
-    var autoHeadroom = true { didSet { parametersChanged() } }  // desconta o maior boost para não distorcer
-    var bypass = false { didSet { parametersChanged() } }       // A/B rápido sem desligar o tap
+    var preamp: Double = 0 { didSet { parametersChanged() } }   // dB, manual
+    var autoHeadroom = true { didSet { parametersChanged() } }  // subtracts the largest boost so it doesn't clip
+    var bypass = false { didSet { parametersChanged() } }       // quick A/B without stopping the tap
     var presetName: String? = "flat"
     var customPresets: [Preset] = []
     var devices: [OutputDevice] = []
-    var selectedUID: String? { didSet { if oldValue != selectedUID { save(); if wantsOn { restart() } } } } // nil = seguir a saída do sistema
+    var selectedUID: String? { didSet { if oldValue != selectedUID { save(); if wantsOn { restart() } } } } // nil = follow the system output
     private(set) var systemOutputID = OutputDevice.defaultOutputID()
     private var runningUID: String?
     private(set) var isRunning = false
-    var wantsOn = false { didSet { save() } }                   // o usuário quer o EQ ligado (religa ao reconectar)
-    var keepVolumeDuringCalls = true { didSet { parametersChanged() } } // anula o ducking das chamadas (WhatsApp, FaceTime…)
-    var avoidHeadsetMic = false { didSet { save(); enforceMicPolicy() } } // nunca deixa o mic do fone ser a entrada padrão
-    var callMicUID: String? { didSet { save(); applyCallMic() } }      // nil = automático (embutido, senão o 1º não-Bluetooth)
-    private(set) var callMics: [InputDevice] = []                     // microfones que não derrubam o fone para HFP
+    var wantsOn = false { didSet { save() } }                   // the user wants the EQ on (restarts on reconnect)
+    var keepVolumeDuringCalls = true { didSet { parametersChanged() } } // cancels call ducking (WhatsApp, FaceTime…)
+    var avoidHeadsetMic = false { didSet { save(); enforceMicPolicy() } } // never lets the headset mic be the default input
+    var callMicUID: String? { didSet { save(); applyCallMic() } }      // nil = automatic (built-in, else the first non-Bluetooth)
+    private(set) var callMics: [InputDevice] = []                     // microphones that don't drop the headphones to HFP
     var errorMessage: String?
-    private(set) var needsPermission = false                           // o tap foi recusado (permissão)
+    private(set) var needsPermission = false                           // the tap was refused (permission)
     private(set) var sampleRate: Double = 48_000
 
     let engine = TapEQEngine()
@@ -94,7 +94,7 @@ final class EQModel {
 
     var allPresets: [Preset] { Self.builtInPresets + customPresets }
     var followsSystemOutput: Bool { selectedUID == nil }
-    /// Aparelho que recebe o som equalizado: o escolhido ou, por padrão, a saída atual do sistema.
+    /// Device that receives the equalized sound: the chosen one or, by default, the current system output.
     var selectedDevice: OutputDevice? {
         if let selectedUID { return devices.first { $0.uid == selectedUID } }
         return devices.first { $0.id == systemOutputID }
@@ -111,7 +111,7 @@ final class EQModel {
         if wantsOn { start() }
     }
 
-    // MARK: controle
+    // MARK: control
 
     func toggle() { isRunning ? stop() : start() }
 
@@ -152,7 +152,7 @@ final class EQModel {
     func apply(_ preset: Preset) {
         gains = preset.gains
         presetName = preset.name
-        if preset.name == "flat" { preamp = 0 } // "Original" é o som sem nenhuma alteração
+        if preset.name == "flat" { preamp = 0 } // "Original" is the sound with no change at all
         save()
     }
 
@@ -166,7 +166,7 @@ final class EQModel {
         return zip(gains, w).reduce(0) { $0 + $1.0 * $1.1 } / w.reduce(0, +)
     }
 
-    /// Move as bandas do controle mantendo o formato relativo entre elas (o ajuste fino é preservado).
+    /// Moves the control's bands keeping their relative shape (fine-tuning is preserved).
     func setTone(_ t: ToneControl, _ value: Double) {
         let delta = min(max(value, Self.range.lowerBound), Self.range.upperBound) - tone(t)
         var g = gains
@@ -177,7 +177,7 @@ final class EQModel {
         presetName = allPresets.first { $0.gains == gains }?.name
     }
 
-    /// Ganho anti-ducking aplicado agora (1 = nenhum). Lido pela UI para mostrar "chamada detectada".
+    /// Anti-ducking gain applied right now (1 = none). Read by the UI to show "call detected".
     var callCompensationDB: Double { 20 * log10(Double(max(engine.processor.compGain.pointee, 1))) }
 
     func saveCustomPreset(named raw: String) {
@@ -201,7 +201,7 @@ final class EQModel {
         zip(Self.frequencies, gains).map { Biquad.peaking(freq: $0, gainDB: $1, q: Self.q, sampleRate: fs) }
     }
 
-    /// Curva somada de todas as bandas, de 20 Hz a 20 kHz em escala log.
+    /// Summed curve of all bands, 20 Hz to 20 kHz on a log scale.
     func responseCurve(points: Int) -> [(freq: Double, db: Double)] {
         let fs = sampleRate
         let fl = filters(sampleRate: fs).filter { !$0.isIdentity }
@@ -218,7 +218,7 @@ final class EQModel {
         save()
     }
 
-    // MARK: dispositivos
+    // MARK: devices
 
     func refreshDevices() {
         devices = OutputDevice.all().sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -241,19 +241,19 @@ final class EQModel {
         enforceMicPolicy()
     }
 
-    // MARK: microfone
+    // MARK: microphone
 
-    /// Microfone do fone = perfil HFP = som de telefone (16 kHz, mono) para TUDO. Se o usuário pediu,
-    /// sempre que o macOS escolher o mic do fone como entrada padrão, trocamos pelo do Mac.
-    /// Apps que escolhem o mic do fone explicitamente nas próprias configurações não são afetados.
-    /// Microfone que substitui o do fone: o escolhido, senão o embutido (se o Mac tiver), senão o primeiro
-    /// que não seja Bluetooth (USB, webcam, interface de áudio…). nil = não há alternativa.
+    /// Headset mic = HFP profile = phone-quality sound (16 kHz, mono) for EVERYTHING. If the user asked,
+    /// whenever macOS picks the headset mic as the default input, we switch to the Mac's.
+    /// Apps that pick the headset mic explicitly in their own settings are not affected.
+    /// Microphone that replaces the headset's: the chosen one, else the built-in (if the Mac has one), else the
+    /// first non-Bluetooth one (USB, webcam, audio interface…). nil = no alternative.
     var callMic: InputDevice? {
         callMics.first { $0.uid == callMicUID } ?? callMics.first(where: \.isBuiltIn) ?? callMics.first
     }
 
-    /// Só intervém quando a entrada padrão é o mic de um fone Bluetooth: qualquer outra escolha do
-    /// usuário nos Ajustes do Sistema é respeitada.
+    /// Only steps in when the default input is a Bluetooth headset mic: any other choice the user
+    /// makes in System Settings is respected.
     private func enforceMicPolicy() {
         let inputs = InputDevice.all()
         callMics = inputs.filter { !$0.isBluetooth }
@@ -263,7 +263,7 @@ final class EQModel {
         InputDevice.setDefault(replacement.id)
     }
 
-    /// Escolha explícita no seletor: aplica já, desde que a opção esteja ligada.
+    /// Explicit choice in the picker: applies right away, as long as the option is on.
     private func applyCallMic() {
         guard avoidHeadsetMic, !loading, let mic = callMic else { return }
         InputDevice.setDefault(mic.id)
@@ -271,32 +271,32 @@ final class EQModel {
 
     private func devicesChanged() {
         refreshDevices()
-        enforceMicPolicy() // fone recém-conectado costuma virar a entrada padrão
+        enforceMicPolicy() // newly connected headphones tend to become the default input
         let present = selectedDevice != nil
         if isRunning, present, let target = selectedDevice?.uid, target != runningUID {
-            restart() // seguindo o sistema: o usuário trocou de saída (ex.: de alto-falantes para fone)
+            restart() // following the system: the user switched outputs (e.g. speakers → headphones)
             return
         }
         if isRunning && !present {
             stop(keepIntent: true)
             errorMessage = String(localized: "The output device disconnected. The equalizer turns back on when it reconnects.")
         } else if !isRunning && wantsOn && present {
-            // BT costuma anunciar o device antes de estar pronto; dá um respiro antes de abrir o stream.
+            // BT often announces the device before it's ready; give it a moment before opening the stream.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
                 guard let self, !self.isRunning, self.wantsOn, self.selectedDevice != nil else { return }
                 self.start()
             }
         } else if isRunning, let dev = selectedDevice, dev.sampleRate != sampleRate, dev.sampleRate > 0 {
-            restart() // perfil BT mudou (ex.: microfone ligou → HFP 16 kHz)
+            restart() // BT profile changed (e.g. mic turned on → HFP 16 kHz)
         }
     }
 
-    // MARK: persistência
+    // MARK: persistence
 
     private struct Saved: Codable {
         var gains: [Double]; var preamp: Double; var autoHeadroom: Bool
         var presetName: String?; var customPresets: [Preset]; var selectedUID: String?; var wantsOn: Bool
-        var keepVolumeDuringCalls: Bool? // opcional: estados salvos antes da opção existir continuam decodificando
+        var keepVolumeDuringCalls: Bool? // optional: state saved before the option existed still decodes
         var avoidHeadsetMic: Bool?
         var callMicUID: String?
     }
@@ -311,8 +311,8 @@ final class EQModel {
     }
 
     private func load() {
-        // Bundles anteriores migram na primeira abertura: "Equalizer" (com.vdeserto.equalizer, mesmo formato)
-        // e a versão 1 "QCY Equalizer" (com.vdeserto.qcyequalizer, que fixava o QCY como saída).
+        // Earlier bundles migrate on first launch: "Equalizer" (com.vdeserto.equalizer, same format)
+        // and version 1 "QCY Equalizer" (com.vdeserto.qcyequalizer, which pinned the QCY as output).
         let previous = UserDefaults(suiteName: "com.vdeserto.equalizer")
         if defaults.data(forKey: "state.v1") == nil, let prev = previous, let old = prev.data(forKey: "state.v1") {
             defaults.set(old, forKey: "state.v1")
@@ -327,7 +327,7 @@ final class EQModel {
         preamp = s.preamp; autoHeadroom = s.autoHeadroom
         presetName = s.presetName.map { Self.legacyPresetIDs[$0] ?? $0 }
         customPresets = s.customPresets
-        selectedUID = legacy ? nil : s.selectedUID // v1 fixava o QCY; agora o padrão é seguir o sistema
+        selectedUID = legacy ? nil : s.selectedUID // v1 pinned the QCY; the default now is to follow the system
         wantsOn = s.wantsOn
         keepVolumeDuringCalls = s.keepVolumeDuringCalls ?? true
         avoidHeadsetMic = s.avoidHeadsetMic ?? false

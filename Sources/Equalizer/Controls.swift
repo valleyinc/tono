@@ -36,13 +36,13 @@ struct PreampSlider: View {
             .onTapGesture(count: 2) { value = 0 }
             .onHover { hover = $0 }
 
-            // escala: extremos e o 0 de referência
+            // scale: ends and the 0 reference
             ForEach([(range.lowerBound, CGFloat(8)), (0, zero), (range.upperBound, w - 8)], id: \.0) { v, px in
                 Text(dbLabel(v)).font(.system(size: 9, weight: .medium).monospacedDigit())
                     .foregroundStyle(v == 0 ? .secondary : .tertiary)
                     .fixedSize().position(x: px, y: 27)
             }
-            // valor atual sobre o botão enquanto arrasta ou com o mouse em cima
+            // current value over the knob while dragging or hovering
             if dragging || hover {
                 Text("\(dbLabel(value)) dB").font(.system(size: 11, weight: .semibold).monospacedDigit())
                     .padding(.horizontal, 7).padding(.vertical, 3)
@@ -64,7 +64,7 @@ struct PreampSlider: View {
     }
 }
 
-/// Rótulo com ⓘ: clique abre um balão com a explicação (a dica do sistema demora a aparecer).
+/// Label with ⓘ: click opens a popover with the explanation (the system tooltip is slow to appear).
 struct InfoLabel: View {
     let title: LocalizedStringKey
     let help: String
@@ -89,8 +89,8 @@ struct InfoLabel: View {
     }
 }
 
-/// Chave desenhada aqui: a nativa às vezes perde a cor e parece desligada estando ligada.
-/// É um Button, então aceita .keyboardShortcut.
+/// Custom switch: the native one sometimes loses its color and looks off while on.
+/// It's a Button, so it accepts .keyboardShortcut.
 struct AccentSwitch: View {
     let isOn: Bool
     let action: () -> Void

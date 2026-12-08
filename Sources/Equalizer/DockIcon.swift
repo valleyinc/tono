@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Ícone do Dock que acompanha o aparelho de saída: a foto do modelo (ou o símbolo do tipo) sobre o
-/// azulejo do app, com a luz na cor do sistema quando o EQ está ligado. Fora do app, vale o ícone do bundle.
+/// Dock icon that follows the output device: its artwork (or type symbol) on the app tile, with a glow
+/// in the system color when the EQ is on. Outside the app, the bundle icon applies.
 enum DockIcon {
     @MainActor
     static func update(for device: OutputDevice?, lit: Bool) {
