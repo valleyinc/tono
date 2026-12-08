@@ -33,6 +33,9 @@ Most Mac equalizers sound great until a WhatsApp, FaceTime or Zoom call starts. 
 
 Requires **macOS 14.2 or later**. Runs natively on both Apple silicon and Intel Macs (universal binary).
 
+> **Linux and Windows:** a preview of Tono for both lives in [`desktop/`](desktop/) (PipeWire on Linux,
+> Equalizer APO on Windows).
+
 **One-line install (recommended)** — paste in Terminal:
 
 ```sh
@@ -85,6 +88,7 @@ call: −33 dB without compensation, −3 dB with it, and no overshoot when the 
 | `Sources/Equalizer/*Card.swift`, `Views.swift` | SwiftUI interface |
 | `scripts/translations.py` | translation table → `Resources/Localization` |
 | `scripts/make-artwork.swift` | draws the headphones illustration |
+| `desktop/` | Tono for Linux and Windows (Tauri + Rust) — see its [README](desktop/README.md) |
 
 **Translations.** Keys are the English strings in the code. Edit `scripts/translations.py` and run
 `python3 scripts/translations.py`. A new language also needs its code in `CFBundleLocalizations`
