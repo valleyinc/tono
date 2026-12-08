@@ -14,15 +14,17 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request replaces its running checks; runs on branches, manual builds and releases
+# never cancel each other (a cancelled run shows as a failed check on the commit).
 concurrency:
-  group: desktop-${{ github.ref }}
-  cancel-in-progress: true
+  group: desktop-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test-linux:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: System libraries and a headless PipeWire
         run: |
           sudo apt-get update
@@ -40,7 +42,7 @@ jobs:
   test-windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: desktop/src-tauri }
@@ -63,7 +65,7 @@ jobs:
             files: nsis/*.exe
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: System libraries
         if: runner.os == 'Linux'
         run: |
@@ -73,7 +75,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: desktop/src-tauri }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - name: Build installers
         working-directory: desktop
@@ -85,7 +87,7 @@ jobs:
           cd desktop/src-tauri/target/release/bundle
           cp ${{ matrix.files }} "$GITHUB_WORKSPACE/dist/"
           ls -l "$GITHUB_WORKSPACE/dist"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: tono-${{ runner.os }}
           path: dist/*
