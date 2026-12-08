@@ -29,18 +29,33 @@ Most Mac equalizers sound great until a WhatsApp, FaceTime or Zoom call starts. 
   follow the connected device.
 - **9 languages:** English, Português (Brasil), Español, Français, Deutsch, Italiano, 日本語, 한국어, 简体中文.
 
-## Requirements
+## Install
 
-macOS 14.2 or later (uses Core Audio process taps). On first launch macOS asks for permission to record system
-audio — that's how Tono reads the sound to equalize it. Nothing is recorded or sent anywhere.
+Requires **macOS 14.2 or later** on a Mac with **Apple silicon**.
 
-## Build
+**One-line install (recommended)** — paste in Terminal:
 
 ```sh
-./build.sh                                     # builds build/Tono.app
-./build.sh --install                           # …and copies it to /Applications
-build/Tono.app/Contents/MacOS/Tono --selftest  # DSP tests + a real pipeline run
+curl -fsSL https://raw.githubusercontent.com/valleyinc/tono/main/install.sh | sh
 ```
+
+It downloads the latest release, verifies its SHA-256 checksum, installs Tono in Applications and opens it.
+Read [`install.sh`](install.sh) first if you like — it's short.
+
+**Build from source** — needs the Xcode Command Line Tools (`xcode-select --install`):
+
+```sh
+git clone https://github.com/valleyinc/tono.git && cd tono
+./build.sh --install                           # builds and copies Tono.app to /Applications
+build/Tono.app/Contents/MacOS/Tono --selftest  # optional: DSP tests + a real pipeline run
+```
+
+**Manual download** — get the zip from [Releases](https://github.com/valleyinc/tono/releases). Builds aren't
+notarized yet, so the first time macOS says it can't verify the app: click **Done**, then **System Settings ›
+Privacy & Security › Open Anyway**.
+
+On first use macOS asks for permission to record system audio — that's how Tono reads the sound to equalize
+it. Nothing is recorded or sent anywhere.
 
 Release builds (Developer ID signing and notarization): see `scripts/release.sh`.
 
