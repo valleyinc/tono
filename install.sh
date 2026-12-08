@@ -16,7 +16,6 @@ die() { printf '\033[31mError:\033[0m %s\n' "$*" >&2; exit 1; }
 
 # --- requirements ---------------------------------------------------------------------------------------
 [ "$(uname -s)" = "Darwin" ] || die "Tono runs on macOS only."
-[ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" = "1" ] || die "Tono currently requires a Mac with Apple silicon."
 os=$(sw_vers -productVersion)
 major=${os%%.*}; rest=${os#*.}; minor=${rest%%.*}
 [ "$rest" = "$os" ] && minor=0
