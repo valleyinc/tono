@@ -24,7 +24,7 @@
   "bundle": {
     "active": true,
     "targets": ["deb", "rpm", "appimage", "nsis"],
-    "category": "AudioVideo",
+    "category": "Music",
     "shortDescription": "System-wide equalizer",
     "longDescription": "Tono equalizes all the sound your computer plays: 10 bands, presets, automatic headroom.",
     "copyright": "© 2026 Valley Inc.",
