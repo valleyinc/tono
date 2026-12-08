@@ -1,4 +1,4 @@
-<p align="center"><img src="Resources/Artwork/Headphones.png" width="120" alt=""></p>
+<p align="center"><img src="docs/icon.png" width="128" alt="Tono icon"></p>
 
 <h1 align="center">Tono</h1>
 
