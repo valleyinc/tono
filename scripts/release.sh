@@ -1,5 +1,6 @@
 #!/bin/zsh
 # Release build: Developer ID signature + hardened runtime + Apple notarization → build/Tono-<version>.zip
+# and its .sha256 (upload both to the GitHub release; install.sh verifies the checksum).
 #
 # One-time setup (needs a paid Apple Developer account):
 #   1. Install a "Developer ID Application" certificate in the login keychain.
@@ -29,4 +30,5 @@ xcrun notarytool submit "$ZIP" --keychain-profile "$PROFILE" --wait
 xcrun stapler staple "$APP"
 rm "$ZIP" && ditto -c -k --keepParent "$APP" "$ZIP" # zip again so it carries the stapled ticket
 spctl --assess --type execute --verbose "$APP"
-echo "OK: $ZIP"
+(cd build && shasum -a 256 "$(basename "$ZIP")" > "$(basename "$ZIP").sha256") # read by install.sh
+echo "OK: $ZIP (+ .sha256)"
