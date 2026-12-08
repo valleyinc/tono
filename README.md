@@ -31,7 +31,7 @@ Most Mac equalizers sound great until a WhatsApp, FaceTime or Zoom call starts. 
 
 ## Install
 
-Requires **macOS 14.2 or later** on a Mac with **Apple silicon**.
+Requires **macOS 14.2 or later**. Runs natively on both Apple silicon and Intel Macs (universal binary).
 
 **One-line install (recommended)** — paste in Terminal:
 

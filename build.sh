@@ -3,11 +3,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-swift build -c release
+# Universal binary: Apple silicon and Intel.
+swift build -c release --arch arm64 --arch x86_64
 APP="build/Tono.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/release/Tono "$APP/Contents/MacOS/"
+cp .build/apple/Products/Release/Tono "$APP/Contents/MacOS/"
 cp Resources/Info.plist "$APP/Contents/"
 
 if [[ ! -f Resources/AppIcon.icns ]]; then
@@ -25,5 +26,5 @@ echo "OK: $APP"
 if [[ "${1:-}" == "--install" ]]; then
   rm -rf "/Applications/Tono.app"
   cp -R "$APP" /Applications/
-  echo "Instalado em /Applications/Tono.app"
+  echo "Installed in /Applications/Tono.app"
 fi
