@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Tono";
+"NSBluetoothAlwaysUsageDescription" = "Tono verwendet Bluetooth, um deine Kopfhörer zu verbinden und zu trennen.";
+"NSAudioCaptureUsageDescription" = "Tono nimmt das Systemaudio auf, um es vor der Ausgabe auf deinem Audiogerät zu entzerren.";

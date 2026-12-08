@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Tono";
+"NSBluetoothAlwaysUsageDescription" = "Tono usa Bluetooth para conectar y desconectar tus auriculares.";
+"NSAudioCaptureUsageDescription" = "Tono captura el audio del sistema para ecualizarlo antes de enviarlo a tu salida de audio.";

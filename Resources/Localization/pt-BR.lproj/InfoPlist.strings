@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Tono";
+"NSBluetoothAlwaysUsageDescription" = "O Tono usa o Bluetooth para conectar e desconectar seus fones.";
+"NSAudioCaptureUsageDescription" = "O Tono captura o áudio do sistema para equalizá-lo antes de enviá-lo à sua saída de áudio.";

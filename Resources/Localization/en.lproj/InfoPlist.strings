@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Tono";
+"NSBluetoothAlwaysUsageDescription" = "Tono uses Bluetooth to connect and disconnect your headphones.";
+"NSAudioCaptureUsageDescription" = "Tono captures system audio to apply equalization before sending it to your output device.";

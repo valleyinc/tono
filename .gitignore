@@ -1,0 +1,6 @@
+.build/
+build/
+private/
+.DS_Store
+CLAUDE.md
+.swiftpm/

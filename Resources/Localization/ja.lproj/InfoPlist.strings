@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Tono";
+"NSBluetoothAlwaysUsageDescription" = "Tono は、ヘッドホンの接続と切断に Bluetooth を使用します。";
+"NSAudioCaptureUsageDescription" = "Tono は、出力装置に送る前にシステムオーディオをイコライズするために収録します。";

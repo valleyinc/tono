@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Tono";
+"NSBluetoothAlwaysUsageDescription" = "Tono utilise le Bluetooth pour connecter et déconnecter votre casque.";
+"NSAudioCaptureUsageDescription" = "Tono capte l’audio du système pour l’égaliser avant de l’envoyer à votre sortie audio.";

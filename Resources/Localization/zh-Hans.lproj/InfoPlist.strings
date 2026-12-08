@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Tono";
+"NSBluetoothAlwaysUsageDescription" = "Tono 使用蓝牙来连接和断开耳机。";
+"NSAudioCaptureUsageDescription" = "Tono 会捕获系统音频，在发送到输出设备之前进行均衡处理。";
