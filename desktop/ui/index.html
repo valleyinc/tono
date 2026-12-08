@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tono</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">Tono</span>
+    <label class="output-picker" id="outputPicker">
+      <span class="sr-only">Output</span>
+      <select id="output"></select>
+    </label>
+  </header>
+
+  <div class="banner" id="banner" hidden>
+    <p id="bannerText"></p>
+    <button class="button" id="bannerHelp">Get it</button>
+  </div>
+
+  <main class="layout">
+    <aside class="side">
+      <section class="card">
+        <h2 class="label">Sound</h2>
+        <div class="row">
+          <span>Compare without EQ <kbd>B</kbd></span>
+          <button class="switch" id="bypass" role="switch" aria-label="Compare without EQ"></button>
+        </div>
+        <div class="row stacked">
+          <div class="row-head"><span>Preamp</span><output class="value accent" id="preampValue"></output></div>
+          <input type="range" id="preamp" min="-12" max="12" step="0.5" aria-label="Preamp">
+          <div class="scale"><span>−12</span><span>0</span><span>+12</span></div>
+        </div>
+        <div class="row">
+          <span title="Lowers the volume by the largest boost so loud passages don't clip.">Prevent distortion</span>
+          <button class="switch" id="headroom" role="switch" aria-label="Prevent distortion"></button>
+        </div>
+        <div class="row">
+          <span>Output gain</span><output class="value" id="outputGain"></output>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="label">Quick tone</h2>
+        <div class="tones" id="tones"></div>
+      </section>
+
+      <section class="card power">
+        <div class="device" id="deviceName"></div>
+        <div class="device-sub" id="deviceSub"></div>
+        <button class="power-switch" id="power" role="switch" aria-label="Equalizer"><span class="knob">⏻</span></button>
+        <div class="power-label" id="powerLabel"></div>
+      </section>
+    </aside>
+
+    <section class="card eq">
+      <div class="eq-head">
+        <h2>Equalizer <span class="preset-name" id="presetName"></span></h2>
+        <button class="link" id="reset">↺ Reset</button>
+      </div>
+      <div class="presets" id="presets"></div>
+      <div class="graph-wrap">
+        <canvas id="graph" tabindex="0" aria-label="Equalizer curve. Left and right choose a band, up and down change its gain."></canvas>
+      </div>
+      <div class="bands" id="bands"></div>
+    </section>
+  </main>
+
+  <dialog id="saveDialog">
+    <form method="dialog">
+      <label>Preset name <input id="presetInput" maxlength="40" required autocomplete="off"></label>
+      <div class="dialog-actions">
+        <button class="button ghost" value="cancel" formnovalidate>Cancel</button>
+        <button class="button" value="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <p class="error" id="error" role="alert" hidden></p>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
