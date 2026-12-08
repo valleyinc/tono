@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs the latest Tono release:
+# Installs the latest Tono release on macOS:
 #   curl -fsSL https://raw.githubusercontent.com/valleyinc/tono/main/install.sh | sh
 #
 # Downloads the release zip, checks its SHA-256, installs Tono.app in /Applications (or ~/Applications when
@@ -15,7 +15,7 @@ say() { printf '\033[1m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[31mError:\033[0m %s\n' "$*" >&2; exit 1; }
 
 # --- requirements ---------------------------------------------------------------------------------------
-[ "$(uname -s)" = "Darwin" ] || die "Tono runs on macOS only."
+[ "$(uname -s)" = "Darwin" ] || die "This installer is for macOS. For Linux and Windows, download Tono from https://github.com/$REPO/releases"
 os=$(sw_vers -productVersion)
 major=${os%%.*}; rest=${os#*.}; minor=${rest%%.*}
 [ "$rest" = "$os" ] && minor=0
