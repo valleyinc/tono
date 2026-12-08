@@ -1,7 +1,7 @@
 import CoreAudio
 import SwiftUI
 
-// MARK: Cartão de som (preset, comparação, volume)
+// MARK: Sound card (compare, preamp, output gain)
 
 struct SoundCard: View {
     @Environment(EQModel.self) private var model
@@ -35,11 +35,11 @@ struct SoundCard: View {
     }
 }
 
-// MARK: Rolagem explícita das configurações
+// MARK: Explicit scrolling for settings
 
-/// Área rolável com trilho próprio sempre visível quando há mais conteúdo (o do macOS só aparece ao rolar).
+/// Scroll area with its own track, always visible when there's more content (the macOS one only shows while scrolling).
 struct SettingsScroller: View {
-    @State private var content = CGRect.zero // posição do conteúdo dentro da área visível
+    @State private var content = CGRect.zero // content position inside the visible area
     @State private var viewport: CGFloat = 0
 
     var body: some View {
@@ -60,7 +60,7 @@ struct SettingsScroller: View {
                 Color.clear.onAppear { viewport = g.size.height }.onChange(of: g.size.height) { _, h in viewport = h }
             })
             .overlay(alignment: .trailing) { if overflow { track } }
-            // sombra forte nas bordas com conteúdo escondido: indica a rolagem sem precisar de botão
+            // strong shade on edges with hidden content: signals scrolling without a button
             .overlay(alignment: .bottom) { edgeShade(top: false).opacity(moreBelow ? 1 : 0) }
             .overlay(alignment: .top) { edgeShade(top: true).opacity(moreAbove ? 1 : 0) }
             .animation(.easeOut(duration: 0.2), value: moreBelow)
@@ -71,11 +71,11 @@ struct SettingsScroller: View {
         LinearGradient(colors: [Theme.window.opacity(0), Theme.window.opacity(0.85), Theme.window],
                        startPoint: top ? .bottom : .top, endPoint: top ? .top : .bottom)
             .frame(height: top ? 28 : 56)
-            .padding(.trailing, 8) // não cobre o trilho
+            .padding(.trailing, 8) // doesn't cover the track
             .allowsHitTesting(false)
     }
 
-    /// Trilho fino à direita: o polegar mostra quanto do conteúdo está visível e onde.
+    /// Thin track on the right: the thumb shows how much content is visible and where.
     private var track: some View {
         let h = max(viewport, 1), total = max(content.height, 1)
         let thumb = max(h * h / total, 28)
@@ -90,7 +90,7 @@ struct SettingsScroller: View {
     }
 }
 
-// MARK: Cartão único de configurações (som + chamadas)
+// MARK: Single settings card (sound + calls)
 
 struct SettingsCard: View {
     var body: some View {
@@ -103,7 +103,7 @@ struct SettingsCard: View {
     }
 }
 
-// MARK: Seção de chamadas
+// MARK: Calls section
 
 struct CallsCard: View {
     @Environment(EQModel.self) private var model

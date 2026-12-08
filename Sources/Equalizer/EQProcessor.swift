@@ -2,11 +2,11 @@ import CoreAudio
 import Foundation
 import os
 
-/// Coeficientes normalizados de um biquad (a0 = 1).
+/// Normalized biquad coefficients (a0 = 1).
 struct Biquad {
     var b0 = 1.0, b1 = 0.0, b2 = 0.0, a1 = 0.0, a2 = 0.0
 
-    /// Filtro peaking da RBJ Audio EQ Cookbook.
+    /// Peaking filter from the RBJ Audio EQ Cookbook.
     static func peaking(freq: Double, gainDB: Double, q: Double, sampleRate fs: Double) -> Biquad {
         guard gainDB != 0, fs > 0, freq < fs / 2 else { return Biquad() }
         let A = pow(10, gainDB / 40)
@@ -18,7 +18,7 @@ struct Biquad {
                       a1: -2 * c / a0, a2: (1 - alpha / A) / a0)
     }
 
-    /// Resposta em magnitude (dB) na frequência f.
+    /// Magnitude response (dB) at frequency f.
     func magnitudeDB(at f: Double, sampleRate fs: Double) -> Double {
         let w = 2 * Double.pi * f / fs
         let c1 = cos(w), s1 = sin(w), c2 = cos(2 * w), s2 = sin(2 * w)
@@ -31,10 +31,10 @@ struct Biquad {
     var isIdentity: Bool { b0 == 1 && b1 == 0 && b2 == 0 && a1 == 0 && a2 == 0 }
 }
 
-/// DSP em tempo real: cascata de biquads + pré-amplificação + soft clip.
+/// Real-time DSP: biquad cascade + preamp + soft clip.
 ///
-/// A UI publica parâmetros novos em `pending*` sob lock; a thread de áudio só tenta pegar
-/// o lock (`trylock`) — nunca bloqueia, nunca aloca. Se o lock estiver ocupado, aplica no próximo ciclo.
+/// The UI publishes new parameters in `pending*` under a lock; the audio thread only tries the
+/// lock (`trylock`) — never blocks, never allocates. If the lock is busy, it applies them next cycle.
 final class EQProcessor: @unchecked Sendable {
     static let maxBands = 16
     static let maxFrames = 8192
@@ -47,38 +47,38 @@ final class EQProcessor: @unchecked Sendable {
     private var pendingDuckComp = true
     private var hasPending = false
 
-    // estado exclusivo da thread de áudio
+    // state owned by the audio thread
     private let live = UnsafeMutablePointer<Biquad>.allocate(capacity: maxBands)
     private var liveCount = 0
     private var liveGain: Float = 1
     private var liveBypass = false
     private var liveDuckComp = true
-    // anti-ducking: energias médias do que escrevemos (pré) e do que o HAL deixou passar (pós), em 2 janelas
+    // anti-ducking: mean energy of what we wrote (pre) and what the HAL let through (post), over 2 windows
     private var slowPre = 0.0, slowPost = 0.0, fastPre = 0.0, fastPost = 0.0
     private var comp: Float = 1
-    private let state = UnsafeMutablePointer<Double>.allocate(capacity: maxBands * 4) // z1,z2 por canal (L,R)
+    private let state = UnsafeMutablePointer<Double>.allocate(capacity: maxBands * 4) // z1,z2 per channel (L,R)
     private let scratchL = UnsafeMutablePointer<Float>.allocate(capacity: maxFrames)
     private let scratchR = UnsafeMutablePointer<Float>.allocate(capacity: maxFrames)
 
-    /// Pico de saída do último bloco (lido pela UI para o medidor; corrida benigna).
+    /// Output peak of the last block (read by the UI for the meter; benign race).
     let peak = UnsafeMutablePointer<Float>.allocate(capacity: 2)
-    /// Quantos ciclos de IO já rodaram (diagnóstico).
+    /// How many IO cycles have run (diagnostics).
     let cycles = UnsafeMutablePointer<Int>.allocate(capacity: 1)
-    /// Ganho anti-ducking em uso (1 = nenhum). Lido pela UI.
+    /// Anti-ducking gain in use (1 = none). Read by the UI.
     let compGain = UnsafeMutablePointer<Float>.allocate(capacity: 1)
-    /// Algum outro app está com microfone ligado (escrito pelo CallDetector). Sem isso não há ducking.
+    /// Some other app has the microphone on (written by CallDetector). Without it there is no ducking.
     let callActive = UnsafeMutablePointer<Bool>.allocate(capacity: 1)
-    /// Últimas amostras de saída (mono, pós-EQ) para o analisador de espectro. A thread de áudio só
-    /// escreve; a UI lê a janela mais recente sem lock (no pior caso, um quadro com amostras misturadas).
-    static let scopeSize = 32_768 // potência de 2; ~0,7 s: cabe a janela da FFT + a latência do Bluetooth
+    /// Latest output samples (mono, post-EQ) for the spectrum analyzer. The audio thread only
+    /// writes; the UI reads the newest window without a lock (worst case, one frame with mixed samples).
+    static let scopeSize = 32_768 // power of 2; ~0.7 s: fits the FFT window + Bluetooth latency
     let scope = UnsafeMutablePointer<Float>.allocate(capacity: scopeSize)
-    let scopeWrite = UnsafeMutablePointer<Int>.allocate(capacity: 1) // total de amostras já escritas
-    /// Quadros entre escrever no scope e o som sair no aparelho (latência de saída). O analisador lê
-    /// atrasado por isso, para a imagem bater com o que se ouve.
+    let scopeWrite = UnsafeMutablePointer<Int>.allocate(capacity: 1) // total samples written so far
+    /// Frames between writing to the scope and the sound leaving the device (output latency). The analyzer
+    /// reads that far behind, so the picture matches what you hear.
     var outputLatencyFrames = 0
-    /// Taxa do device; o engine ajusta antes de iniciar o IO.
+    /// Device sample rate; the engine sets it before starting IO.
     var sampleRate: Double = 48_000
-    static let maxCompensation: Float = 31.6 // +30 dB, o ducking padrão do macOS medido em chamadas
+    static let maxCompensation: Float = 31.6 // +30 dB, the default macOS ducking measured during calls
 
     init() {
         pending.initialize(repeating: Biquad(), count: Self.maxBands)
@@ -98,7 +98,7 @@ final class EQProcessor: @unchecked Sendable {
         scope.deallocate(); scopeWrite.deallocate()
     }
 
-    /// Chamado pela UI (qualquer thread que não seja a de áudio).
+    /// Called by the UI (any thread other than the audio thread).
     func update(filters: [Biquad], preampDB: Double, bypass: Bool, duckCompensation: Bool = true) {
         let active = filters.filter { !$0.isIdentity }.prefix(Self.maxBands)
         os_unfair_lock_lock(&lock)
@@ -118,13 +118,13 @@ final class EQProcessor: @unchecked Sendable {
         os_unfair_lock_unlock(&lock)
     }
 
-    // MARK: - Thread de áudio
+    // MARK: - Audio thread
 
     @inline(__always)
     private func pullPending() {
         guard os_unfair_lock_trylock(&lock) else { return }
         if hasPending {
-            // Se a cascata mudou de tamanho, os estados deixam de corresponder: zera para evitar estalos grandes.
+            // If the cascade changed size, the states no longer match: reset them to avoid loud clicks.
             if pendingCount != liveCount { state.update(repeating: 0, count: Self.maxBands * 4) }
             live.update(from: pending, count: pendingCount)
             liveCount = pendingCount
@@ -147,7 +147,7 @@ final class EQProcessor: @unchecked Sendable {
 
         readInput(UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input)), frames: frames)
 
-        // Sem filtros e sem ganho = transparente de verdade: nem o limitador toca no sinal.
+        // No filters and no gain = truly transparent: not even the limiter touches the signal.
         if !liveBypass && (liveCount > 0 || liveGain != 1) {
             let g = liveGain
             for i in 0..<frames { scratchL[i] *= g; scratchR[i] *= g }
@@ -173,16 +173,16 @@ final class EQProcessor: @unchecked Sendable {
         writeOutput(outs, frames: frames)
     }
 
-    /// Anula o "ducking" que o macOS aplica aos outros apps durante chamadas (processamento de voz).
+    /// Cancels the "ducking" macOS applies to other apps during calls (voice processing).
     ///
-    /// O tap global (buffer 0) captura o áudio ANTES do ducking, mas o HAL abaixa a saída deste processo
-    /// (~30 dB). O buffer 1 é um tap NÃO silenciado do próprio processo: mostra quanto do que escrevemos
-    /// sobreviveu. A razão pré/pós é o ducking; aplicamos o inverso com amostras acima de 1,0 — o HAL
-    /// trabalha em float, multiplica pelo ducking e o resultado volta ao nível original.
-    /// Sobe devagar (300 ms) e desce rápido (20 ms): quando a chamada acaba, o ganho cai antes de estourar.
+    /// The output tap (buffer 0) captures audio BEFORE ducking, but the HAL lowers this process's output
+    /// (~30 dB). Buffer 1 is an UNMUTED tap on our own process: it shows how much of what we wrote
+    /// survived. The pre/post ratio is the ducking; we apply the inverse with samples above 1.0 — the HAL
+    /// works in float, multiplies by the ducking and the result lands back at the original level.
+    /// Rises slowly (300 ms) and falls fast (20 ms): when the call ends, the gain drops before it overshoots.
     private func compensateDucking(monitor: AudioBuffer?, frames: Int) {
         guard liveDuckComp, callActive.pointee, let monitor, let m = monitor.mData?.assumingMemoryBound(to: Float.self) else {
-            // fim da chamada: o HAL avisa no mesmo instante em que solta o ducking → zera o ganho em um bloco
+            // call ended: the HAL reports it at the same moment it releases the ducking → reset the gain within one block
             if comp != 1 { rampGain(from: comp, to: 1, frames: frames); comp = 1; compGain.pointee = 1 }
             slowPre = 0; slowPost = 0; fastPre = 0; fastPost = 0
             return
@@ -203,12 +203,12 @@ final class EQProcessor: @unchecked Sendable {
         fastPre = fastPre * aFast + ePre * (1 - aFast); fastPost = fastPost * aFast + eM * (1 - aFast)
 
         var target = comp
-        if slowPre > 1e-6 { // só decide com sinal acima de −60 dBFS; no silêncio mantém o ganho
-            let duck = slowPre / max(slowPost, 1e-12) // razão de potência
+        if slowPre > 1e-6 { // only decides with signal above −60 dBFS; keeps the gain during silence
+            let duck = slowPre / max(slowPost, 1e-12) // power ratio
             target = duck > 1.6 ? min(Float(duck.squareRoot()), Self.maxCompensation) : 1
         }
         if fastPre > 1e-6 {
-            // a chamada acabou: o pós voltou a subir muito antes do lento perceber → derruba já
+            // the call ended: post rose again well before the slow average noticed → drop now
             let fastDuck = fastPre / max(fastPost, 1e-12)
             if Double(comp * comp) > fastDuck * 4 { target = min(target, max(Float(fastDuck.squareRoot()), 1)) }
         }
@@ -228,7 +228,7 @@ final class EQProcessor: @unchecked Sendable {
 
     @inline(__always)
     private func filter(_ x: UnsafeMutablePointer<Float>, _ n: Int, _ c: Biquad, _ z: UnsafeMutablePointer<Double>) {
-        // Transposed Direct Form II em Double: estável mesmo em 31 Hz @ 48 kHz.
+        // Transposed Direct Form II in Double: stable even at 31 Hz @ 48 kHz.
         var z1 = z[0], z2 = z[1]
         for i in 0..<n {
             let xin = Double(x[i])
@@ -237,14 +237,14 @@ final class EQProcessor: @unchecked Sendable {
             z2 = c.b2 * xin - c.a2 * y
             x[i] = Float(y)
         }
-        // evita denormais quando o áudio silencia
+        // avoids denormals when the audio goes silent
         z[0] = abs(z1) < 1e-25 ? 0 : z1
         z[1] = abs(z2) < 1e-25 ? 0 : z2
     }
 
     @inline(__always)
     private func softClip(_ x: UnsafeMutablePointer<Float>, _ n: Int) {
-        // Linear até 0,95 (−0,45 dBFS); acima disso satura suavemente em direção a 1,0 (sem clipping duro).
+        // Linear up to 0.95 (−0.45 dBFS); above that it saturates smoothly toward 1.0 (no hard clipping).
         let t: Float = 0.95, k: Float = 1 - t
         for i in 0..<n {
             let a = abs(x[i])
@@ -259,9 +259,9 @@ final class EQProcessor: @unchecked Sendable {
         let ch0 = max(Int(ins[0].mNumberChannels), 1)
         let avail0 = Int(ins[0].mDataByteSize) / (MemoryLayout<Float>.size * ch0)
         let n = min(frames, avail0)
-        if ch0 >= 2 { // intercalado
+        if ch0 >= 2 { // interleaved
             for i in 0..<n { scratchL[i] = d0[i * ch0]; scratchR[i] = d0[i * ch0 + 1] }
-        } else if ins.count >= 2, let d1 = ins[1].mData?.assumingMemoryBound(to: Float.self) { // não intercalado
+        } else if ins.count >= 2, let d1 = ins[1].mData?.assumingMemoryBound(to: Float.self) { // non-interleaved
             let n1 = min(n, Int(ins[1].mDataByteSize) / MemoryLayout<Float>.size)
             for i in 0..<n { scratchL[i] = d0[i] }
             for i in 0..<n1 { scratchR[i] = d1[i] }

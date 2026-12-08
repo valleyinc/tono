@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-// Um único gráfico como protagonista: espectro ao vivo ao fundo, a curva de EQ por cima e os 10 pontos
-// arrastáveis direto nela. Precisão fica com a régua de bandas logo abaixo (clique + ↑/↓).
+// One graph as the centerpiece: live spectrum behind, the EQ curve on top and the 10 points draggable
+// right on it. Precision lives in the band strip just below (click + ↑/↓).
 
 // MARK: - Tema
 
@@ -14,8 +14,8 @@ enum Theme {
         NSColor(srgbRed: r, green: g, blue: b, alpha: a)
     }
 
-    /// Cor de destaque do sistema (Ajustes do Sistema › Aparência), convertida para um valor fixo: a cor
-    /// dinâmica do sistema fica cinza quando a janela perde o foco, e o laranja "sumia".
+    /// System accent color (System Settings › Appearance), converted to a fixed value: the dynamic system
+    /// color turns grey when the window loses focus, and the orange "disappeared".
     static var accent: Color { Color(nsColor: NSColor.controlAccentColor.usingColorSpace(.sRGB) ?? .systemOrange) }
     static func accent(_ scheme: ColorScheme) -> Color { accent }
     static let window = dynamic(dark: rgb(0.105, 0.105, 0.115), light: rgb(0.945, 0.945, 0.955))
@@ -24,16 +24,16 @@ enum Theme {
     static let stroke = dynamic(dark: rgb(1, 1, 1, 0.08), light: rgb(0, 0, 0, 0.09))
 }
 
-// MARK: - Geometria compartilhada (gráfico e régua usam as mesmas margens)
+// MARK: - Shared geometry (graph and band strip use the same margins)
 
 enum EQLayout {
-    static let leading: CGFloat = 34   // rótulos de dB
+    static let leading: CGFloat = 34   // dB labels
     static let trailing: CGFloat = 14
     static let top: CGFloat = 14
-    static let bottom: CGFloat = 18    // as frequências ficam na régua de bandas, logo abaixo
-    static let maxDB = 15.0            // a curva vai de −15 a +15 dB na altura do gráfico
+    static let bottom: CGFloat = 18    // frequencies live in the band strip, just below
+    static let maxDB = 15.0            // the curve spans −15 to +15 dB across the graph height
     static let spectrumRange: ClosedRange<Float> = -96 ... 0
-    static let spectrumHeight: CGFloat = 0.62 // fração da altura: o espectro fica "abaixo" da curva
+    static let spectrumHeight: CGFloat = 0.62 // fraction of the height: the spectrum sits "below" the curve
 
     static func plot(in size: CGSize) -> CGRect {
         CGRect(x: leading, y: top, width: max(size.width - leading - trailing, 1), height: max(size.height - top - bottom, 1))
@@ -43,9 +43,9 @@ enum EQLayout {
     static func db(atY y: CGFloat, in r: CGRect) -> Double { Double((r.midY - y) / (r.height / 2)) * maxDB }
 }
 
-// MARK: - Curva animável
+// MARK: - Animatable curve
 
-/// Vetor de ganhos interpolável, para a curva "escorregar" ao trocar de preset.
+/// Interpolatable gain vector, so the curve "glides" when switching presets.
 struct GainVector: VectorArithmetic {
     var values: [Double]
 
@@ -63,12 +63,12 @@ struct GainVector: VectorArithmetic {
     }
 }
 
-/// Resposta somada das bandas, desenhada no retângulo do gráfico (a Shape ocupa o gráfico inteiro).
+/// Summed band response, drawn in the graph rectangle (the Shape fills the whole graph).
 struct CurveShape: Shape {
     var gains: GainVector
     let sampleRate: Double
     var closed = false
-    var maxDB = EQLayout.maxDB // escala vertical (as miniaturas ampliam)
+    var maxDB = EQLayout.maxDB // vertical scale (thumbnails zoom in)
 
     var animatableData: GainVector {
         get { gains }
@@ -96,9 +96,9 @@ struct CurveShape: Shape {
     }
 }
 
-// MARK: - Gráfico
+// MARK: - Graph
 
-/// Picos retidos fora do estado do SwiftUI: o fundo redesenha a 30 fps sem invalidar a view.
+/// Peaks held outside SwiftUI state: the background redraws at 30 fps without invalidating the view.
 private final class LiveState {
     let analyzer = SpectrumAnalyzer()
 }
@@ -120,10 +120,10 @@ struct EQCanvas: View {
             ZStack(alignment: .topLeading) {
                 grid(plot: plot)
 
-                if model.isRunning { // desligado: nada de espectro/medidor congelado no último quadro
+                if model.isRunning { // off: no spectrum/meter frozen on the last frame
                     TimelineView(.animation(minimumInterval: 1 / 60)) { tl in
-                        // o Canvas precisa ler a data do quadro: sem isso o SwiftUI acha que nada mudou e só
-                        // redesenhava quando outra coisa da tela mudava (ex.: o mouse passando por um ponto)
+                        // the Canvas must read the frame date: without it SwiftUI thinks nothing changed and only
+                        // redrew when something else on screen changed (e.g. the mouse over a point)
                         Canvas { ctx, _ in
                             _ = tl.date
                             drawLive(ctx, plot: plot)
@@ -159,7 +159,7 @@ struct EQCanvas: View {
         .accessibilityLabel("Equalizer response curve")
     }
 
-    // MARK: camadas
+    // MARK: layers
 
     private func grid(plot: CGRect) -> some View {
         Canvas { ctx, _ in
@@ -183,18 +183,18 @@ struct EQCanvas: View {
         .allowsHitTesting(false)
     }
 
-    /// Espectro e medidor — redesenhados a 30 fps.
+    /// Spectrum and meter — redrawn at 30 fps.
     private func drawLive(_ ctx: GraphicsContext, plot: CGRect) {
         let p = model.engine.processor
         live.analyzer.update(from: p, sampleRate: model.sampleRate, active: model.isRunning)
         let raw = live.analyzer.levels
         let lo = EQLayout.spectrumRange.lowerBound, hi = EQLayout.spectrumRange.upperBound
-        // suavização espacial (média de 5 faixas) para um contorno contínuo, sem serrilhado
+        // spatial smoothing (5-band average) for a continuous outline, no jaggies
         let lv = raw.indices.map { i in
             let r = max(i - 2, 0)...min(i + 2, raw.count - 1)
             return raw[r].reduce(0, +) / Float(r.count)
         }
-        // analisador em barras: 160 faixas agrupadas em colunas, na cor do app e bem discreto
+        // bar analyzer: 160 bands grouped into columns, in the app color and very subtle
         let cols = 64, per = Double(lv.count) / Double(cols)
         let w = plot.width / CGFloat(cols)
         let top = plot.maxY - plot.height * EQLayout.spectrumHeight
@@ -230,7 +230,7 @@ struct EQCanvas: View {
         .allowsHitTesting(false)
     }
 
-    // MARK: pontos
+    // MARK: points
 
     private func node(_ i: Int, plot: CGRect) -> some View {
         let f = EQModel.frequencies[i]
@@ -247,8 +247,8 @@ struct EQCanvas: View {
         .frame(width: 34, height: 34)
         .contentShape(Circle())
         .animation(.spring(duration: 0.25), value: on)
-        // mouse e gestos ANTES do .position: depois dele a vista ocupa o gráfico inteiro, e o último
-        // ponto (por cima dos outros) "pegava" o mouse em qualquer lugar
+        // mouse and gestures BEFORE .position: after it the view fills the whole graph, and the last
+        // point (on top of the others) "caught" the mouse anywhere
         .onHover { hoverBand = $0 ? i : (hoverBand == i ? nil : hoverBand) }
         .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("eq"))
             .onChanged { v in
@@ -284,7 +284,7 @@ struct EQCanvas: View {
         .transition(.opacity)
     }
 
-    // MARK: teclado
+    // MARK: keyboard
 
     private func nudge(_ d: Double) -> KeyPress.Result {
         guard let b = selectedBand else { selectedBand = 5; return .handled }
@@ -298,7 +298,7 @@ struct EQCanvas: View {
     }
 }
 
-/// Estado do EQ no canto do gráfico.
+/// EQ state in the corner of the graph.
 private struct StatusPill: View {
     @Environment(EQModel.self) private var model
     var body: some View {
@@ -314,9 +314,9 @@ private struct StatusPill: View {
     }
 }
 
-// MARK: - Régua de bandas (precisão)
+// MARK: - Band strip (precision)
 
-/// Valores das 10 bandas alinhados aos pontos do gráfico. Clique seleciona; ↑/↓ ajusta no gráfico.
+/// Values of the 10 bands aligned with the graph points. Click selects; ↑/↓ adjusts in the graph.
 struct BandStrip: View {
     @Environment(EQModel.self) private var model
     @Binding var selectedBand: Int?
@@ -332,7 +332,7 @@ struct BandStrip: View {
                         .font(.system(size: 13, weight: .semibold).monospacedDigit())
                         .foregroundStyle(abs(g) < 0.05 ? AnyShapeStyle(.tertiary) : AnyShapeStyle(sel ? Theme.accent : .primary))
                         .contentTransition(.numericText(value: g))
-                    Text(freqShort(f)) // "125", "1k": compacto, cabe mesmo na janela mínima
+                    Text(freqShort(f)) // "125", "1k": compact, fits even in the minimum window
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(sel ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary))
                 }
@@ -341,7 +341,7 @@ struct BandStrip: View {
                 .contentShape(Rectangle())
                 .onTapGesture { selectedBand = sel ? nil : i }
                 .position(x: EQLayout.x(f, in: plot), y: 19)
-                .accessibilityHidden(true) // os pontos do gráfico já expõem banda e valor
+                .accessibilityHidden(true) // the graph points already expose band and value
             }
         }
         .frame(height: 38)
@@ -349,9 +349,9 @@ struct BandStrip: View {
     }
 }
 
-// MARK: - Liga/desliga
+// MARK: - Power switch
 
-/// Chave grande de hardware: trilho que acende na cor do app, botão com o símbolo de energia.
+/// Big hardware-style switch: a track that lights up in the app color, a knob with the power symbol.
 struct PowerSwitch: View {
     let isOn: Bool
     let enabled: Bool
@@ -390,7 +390,7 @@ struct PowerSwitch: View {
     }
 }
 
-/// Miniatura da curva de um preset (cartões da lista).
+/// Thumbnail of a preset's curve (preset cards).
 struct PresetThumb: View {
     let gains: [Double]
     let tint: Color

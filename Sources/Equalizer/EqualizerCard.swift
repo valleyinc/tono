@@ -3,7 +3,7 @@ import SwiftUI
 
 private let presetSpring = Animation.spring(duration: 0.45, bounce: 0.18)
 
-// MARK: Cartão do equalizador
+// MARK: Equalizer card
 
 struct EqualizerCard: View {
     @Environment(EQModel.self) private var model
@@ -40,11 +40,11 @@ struct EqualizerCard: View {
                 .buttonStyle(.borderless)
                 .help("Back to the original sound")
             }
-            // sempre 2 fileiras em ordem de leitura; janela estreita → rola para o lado (até o selecionado)
+            // always 2 rows in reading order; narrow window → scrolls sideways (to the selected one)
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
                     let all = model.allPresets
-                    let half = (all.count + 2) / 2 // +1 do cartão "Salvar preset"
+                    let half = (all.count + 2) / 2 // +1 for the "Save preset" card
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 8) { ForEach(all.prefix(half)) { PresetCard(preset: $0).id($0.name) } }
                         HStack(spacing: 8) {
@@ -52,9 +52,9 @@ struct EqualizerCard: View {
                             saveCard
                         }
                     }
-                    .padding(1) // o contorno do selecionado não é cortado pela rolagem
+                    .padding(1) // the selected outline isn't clipped by the scroll view
                 }
-                .onAppear { // espera a grade ganhar tamanho antes de rolar
+                .onAppear { // wait for the grid to get its size before scrolling
                     if let p = model.presetName { DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { proxy.scrollTo(p, anchor: .center) } }
                 }
                 .onChange(of: model.presetName) { _, p in
@@ -79,9 +79,9 @@ struct EqualizerCard: View {
     }
 }
 
-/// Cartão de preset: miniatura da curva + nome. Clique aplica; clique direito apaga os criados pelo usuário.
+/// Preset card: curve thumbnail + name. Click applies; right-click deletes user presets.
 struct PresetCard: View {
-    static let width: CGFloat = 78 // 7 por fileira na janela padrão
+    static let width: CGFloat = 78 // 7 per row in the default window
     @Environment(EQModel.self) private var model
     let preset: Preset
     @State private var hover = false

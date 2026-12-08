@@ -1,4 +1,4 @@
-// Gera Resources/AppIcon.icns desenhando o ícone com AppKit.  Uso: swift scripts/make-icon.swift
+// Generates Resources/AppIcon.icns by drawing the icon with AppKit.  Usage: swift scripts/make-icon.swift
 import AppKit
 
 let out = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "Resources/AppIcon.iconset")

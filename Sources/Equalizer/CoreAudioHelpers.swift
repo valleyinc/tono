@@ -4,8 +4,8 @@ import Foundation
 struct CoreAudioError: LocalizedError {
     let what: String
     let status: OSStatus
-    var isTapFailure = false // tap recusado: quase sempre falta de permissão de captura de áudio
-    var errorDescription: String? { "\(what) (OSStatus \(status) '\(fourCC(status))')" } // técnico: aparece só no tooltip
+    var isTapFailure = false // tap refused: almost always a missing audio capture permission
+    var errorDescription: String? { "\(what) (OSStatus \(status) '\(fourCC(status))')" } // technical: only shown in the tooltip
 }
 
 private func fourCC(_ s: OSStatus) -> String {
@@ -58,7 +58,7 @@ enum CA {
         }
     }
 
-    /// AudioObjectID deste processo no HAL — usado para excluir o próprio app do tap (evita realimentação).
+    /// This process's AudioObjectID in the HAL — used to exclude the app from its own tap (avoids feedback).
     static func ownProcessObject() -> AudioObjectID? {
         var addr = address(kAudioHardwarePropertyTranslatePIDToProcessObject)
         var pid = getpid()
@@ -110,7 +110,7 @@ struct InputDevice: Identifiable, Hashable {
 
     var isBluetooth: Bool { transport == kAudioDeviceTransportTypeBluetooth || transport == kAudioDeviceTransportTypeBluetoothLE }
     var isBuiltIn: Bool { transport == kAudioDeviceTransportTypeBuiltIn }
-    /// Endereço Bluetooth ("84-AC-60-E7-18-75") — a entrada e a saída do mesmo fone compartilham esse prefixo.
+    /// Bluetooth address ("84-AC-60-E7-18-75") — input and output of the same headset share this prefix.
     var hardwareKey: String { String(uid.split(separator: ":").first ?? Substring(uid)) }
 
     static func all() -> [InputDevice] {

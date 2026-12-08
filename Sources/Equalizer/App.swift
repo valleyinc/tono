@@ -1,10 +1,10 @@
 import SwiftUI
 
-extension Notification.Name { static let showMainWindow = Notification.Name("equalizer.showMainWindow") }
+extension Notification.Name { static let showMainWindow = Notification.Name("tono.showMainWindow") }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var model: EQModel?
-    // App de barra de menus não reabre a janela sozinho: abrir o app (Finder/Dock/open) sempre mostra a janela.
+    // A menu bar app doesn't reopen its window by itself: launching it (Finder/Dock/open) always shows the window.
     func applicationDidFinishLaunching(_: Notification) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { NotificationCenter.default.post(name: .showMainWindow, object: nil) }
     }
@@ -12,7 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !visible { NotificationCenter.default.post(name: .showMainWindow, object: nil) }
         return true
     }
-    func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false } // segue na barra de menus
+    func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false } // keeps running in the menu bar
     func applicationWillTerminate(_: Notification) { MainActor.assumeIsolated { model?.engine.stop() } }
 }
 
@@ -31,7 +31,7 @@ struct EqualizerApp: App {
     init() {
         let m = EQModel()
         _model = State(initialValue: m)
-        delegate.model = m // garante o stop() do tap ao sair mesmo se a janela nunca abriu
+        delegate.model = m // guarantees the tap's stop() on quit even if the window never opened
     }
 
     var body: some Scene {
@@ -53,13 +53,13 @@ struct EqualizerApp: App {
     }
 }
 
-/// Ícone da barra de menus. Fica sempre renderizado, então é quem atende o pedido de reabrir a janela.
+/// Menu bar icon. It's always rendered, so it handles the request to reopen the window.
 struct MenuBarIcon: View {
     let device: OutputDevice?
     let isRunning: Bool
     @Environment(\.openWindow) private var openWindow
     var body: some View {
-        // o símbolo é o do aparelho de saída; desligado, fica vazado
+        // the symbol is the output device's; outlined when off
         Image(systemName: DeviceArtwork.symbol(for: device))
             .symbolVariant(isRunning ? .fill : .none)
             .onAppear { DockIcon.update(for: device, lit: isRunning) }
@@ -71,7 +71,7 @@ struct MenuBarIcon: View {
     }
 }
 
-/// Painel da barra de menus: o essencial sem abrir a janela.
+/// Menu bar panel: the essentials without opening the window.
 struct MenuBarPanel: View {
     @Environment(EQModel.self) private var model
     @Environment(\.openWindow) private var openWindow
