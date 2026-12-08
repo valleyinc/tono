@@ -1,63 +1,83 @@
-# Equalizer
+<p align="center"><img src="Resources/Artwork/Headphones.png" width="120" alt=""></p>
 
-Equalizador de sistema para macOS (14.2+): 10 bandas para **qualquer saída de áudio** — fones Bluetooth,
-AirPods, alto-falantes do Mac, interfaces USB, monitores HDMI — sem instalar driver virtual.
+<h1 align="center">Tono</h1>
 
-- **Segue a saída do sistema** por padrão: troque de fone nos Ajustes ou na Central de Controle e o EQ vai junto.
-  Também dá para fixar um aparelho específico no seletor do topo.
-- 13 presets + presets próprios, curva interativa, 10 bandas (31 Hz – 16 kHz, ±12 dB), pré-amplificação,
-  comparação A/B, proteção contra distorção e medidor de saída.
-- **Mantém o volume durante chamadas** (anula o "ducking" que WhatsApp, FaceTime etc. aplicam aos outros apps).
-- **Não usar o microfone do fone**: impede que o mic de um fone Bluetooth vire a entrada padrão — é ele que
-  derruba o som para qualidade de telefone (perfil HFP, 16 kHz).
-- Barra de menus com o essencial (liga/desliga, preset, graves/voz/agudos).
-- **9 idiomas**: English, Português (Brasil), Español, Français, Deutsch, Italiano, 日本語, 한국어, 简体中文.
-  Segue o idioma do macOS; dá para escolher outro em Ajustes (⌘,).
+<p align="center"><b>A native macOS equalizer for your headphones — that doesn't fall apart on calls.</b><br>
+No virtual audio driver. No kernel extension. Just a menu bar app.</p>
 
-## Compilar e rodar
+<p align="center"><img src="docs/demo.gif" width="820" alt="Tono switching presets while the live spectrum plays"></p>
+
+## Why Tono
+
+Most Mac equalizers sound great until a WhatsApp, FaceTime or Zoom call starts. Then two things happen:
+
+- **Your music gets ducked.** macOS lowers every other app during a call. Tono measures the ducking and
+  compensates for it, so your audio stays at the level you set — and returns smoothly when the call ends.
+- **Your headphones drop to phone quality.** When a Bluetooth headset's microphone becomes the input, it
+  switches to the hands-free profile (16 kHz, mono). Tono can keep the headset mic out of the way and use your
+  Mac's microphone instead, so the headphones stay in high-quality stereo.
+
+## Features
+
+- **10-band EQ** (31 Hz – 16 kHz, ±12 dB) with a draggable curve and a **live spectrum** synced to what you hear
+  (Bluetooth latency is compensated).
+- **13 presets** plus your own, with A/B compare (⌘B), preamp and automatic clipping protection.
+- **Works with any output** — Bluetooth headphones, AirPods, USB interfaces, HDMI, built-in speakers — and
+  follows the system output by default.
+- **Connect or disconnect** your Bluetooth headphones from the app.
+- **Menu bar panel** with on/off, preset and quick bass / voice / treble controls. The Dock and menu bar icons
+  follow the connected device.
+- **9 languages:** English, Português (Brasil), Español, Français, Deutsch, Italiano, 日本語, 한국어, 简体中文.
+
+## Requirements
+
+macOS 14.2 or later (uses Core Audio process taps). On first launch macOS asks for permission to record system
+audio — that's how Tono reads the sound to equalize it. Nothing is recorded or sent anywhere.
+
+## Build
 
 ```sh
-./build.sh              # gera build/Tono.app
-./build.sh --install    # e copia para /Applications
-open build/Tono.app
-build/Tono.app/Contents/MacOS/Tono --selftest   # testes de DSP + pipeline real
+./build.sh                                     # builds build/Tono.app
+./build.sh --install                           # …and copies it to /Applications
+build/Tono.app/Contents/MacOS/Tono --selftest  # DSP tests + a real pipeline run
 ```
 
-Na primeira vez em que ligar, o macOS pede permissão de **Gravação de áudio do sistema**
-(Ajustes › Privacidade e Segurança).
+Release builds (Developer ID signing and notarization): see `scripts/release.sh`.
 
-## Traduções
-
-As chaves são o texto em inglês do código. A tabela fica em `scripts/translations.py`; rode
-`python3 scripts/translations.py` para gerar `Resources/Localization/*.lproj`. Para um idioma novo:
-coluna na tabela + código em `CFBundleLocalizations` (`Resources/Info.plist`) e em `SettingsView.languages`.
-
-## Arte dos aparelhos
-
-Fones de cabeça mostram uma ilustração própria (`Resources/Artwork/Headphones.png`, gerada por
-`swift scripts/make-artwork.swift`); os demais aparelhos usam um SF Symbol conforme o tipo (AirPods,
-alto-falante, monitor…). A regra fica em `DeviceArtwork` (`Sources/Equalizer/Views.swift`).
-Nenhuma foto de fabricante vai para o repositório.
-
-## Como funciona
+## How it works
 
 ```
-apps ──► [Process Tap global, muted] ──► aggregate privado ──► IOProc: pré-amp → 10 biquads → soft clip ──► saída
+apps ──► process tap on the output device (muted) ──► private aggregate device
+     ──► IOProc: preamp → 10 biquads → soft clip ──► headphones
 ```
 
-O tap silencia o áudio original enquanto o EQ o lê e exclui o próprio app (sem realimentação). O aggregate usa
-só o lado de saída do aparelho, então o EQ nunca abre o microfone de um fone Bluetooth.
+The tap mutes the original audio while Tono reads it, and excludes Tono itself (no feedback). It is created
+for the output device, so it runs at the device's own sample rate — no resampling, so "Original" sounds like
+the source. The aggregate device only uses the output side, so the EQ never opens a Bluetooth microphone.
 
-### Anti-ducking em chamadas
+**Call compensation.** During a call the HAL ducks Tono's own output. A second, unmuted tap on Tono's process
+measures how much is left, and the engine applies the inverse gain. It only runs while `CallDetector` sees
+another process both capturing and playing audio, and fades out when the call ends. Measured with a simulated
+call: −33 dB without compensation, −3 dB with it, and no overshoot when the call ends.
 
-O tap silenciado captura o áudio *antes* do ducking, mas o HAL abaixa a saída do próprio equalizador. Um
-segundo tap, não silenciado, do próprio processo mede quanto sobrou; o motor aplica o ganho inverso (amostras
-acima de 1,0 — o HAL trabalha em float e o ducking traz de volta ao nível original). A compensação só existe
-enquanto `CallDetector` vê outro processo com captura **e** reprodução ativas (leitura a cada 50 ms) e cai a
-zero no fim da chamada. Medido com chamada simulada (VoiceProcessingIO): sem compensação −33 dB; com −3 dB e
-nenhum pico acima do nível normal ao encerrar.
+## Project layout
 
-## Migração da versão 1 ("QCY Equalizer")
+| Path | What |
+|---|---|
+| `Sources/Equalizer/TapEQEngine.swift` | process tap, aggregate device, latency |
+| `Sources/Equalizer/EQProcessor.swift` | real-time DSP (biquads, preamp, limiter) |
+| `Sources/Equalizer/EQModel.swift` | state, presets, persistence |
+| `Sources/Equalizer/*Card.swift`, `Views.swift` | SwiftUI interface |
+| `scripts/translations.py` | translation table → `Resources/Localization` |
+| `scripts/make-artwork.swift` | draws the headphones illustration |
 
-Na primeira abertura, presets, curva e preferências do bundle antigo (`com.vdeserto.qcyequalizer`) são
-importados. O aparelho fixo da v1 vira "seguir a saída do sistema".
+**Translations.** Keys are the English strings in the code. Edit `scripts/translations.py` and run
+`python3 scripts/translations.py`. A new language also needs its code in `CFBundleLocalizations`
+(`Resources/Info.plist`) and in `SettingsView.languages`.
+
+**Upgrading.** Presets and settings from earlier builds (`com.vdeserto.equalizer`,
+`com.vdeserto.qcyequalizer`) are imported on first launch.
+
+---
+
+<p align="center">© 2026 Valley Inc.</p>
