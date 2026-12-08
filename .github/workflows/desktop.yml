@@ -58,9 +58,9 @@ jobs:
       matrix:
         include:
           - os: ubuntu-22.04 # oldest glibc we support, so the AppImage runs on older distros
-            files: desktop/src-tauri/target/release/bundle/*/*.{deb,rpm,AppImage}
+            files: deb/*.deb rpm/*.rpm appimage/*.AppImage
           - os: windows-latest
-            files: desktop/src-tauri/target/release/bundle/nsis/*.exe
+            files: nsis/*.exe
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -78,14 +78,21 @@ jobs:
       - name: Build installers
         working-directory: desktop
         run: npx --yes @tauri-apps/cli@2 build
+      - name: Collect installers
+        shell: bash
+        run: |
+          mkdir dist
+          cd desktop/src-tauri/target/release/bundle
+          cp ${{ matrix.files }} "$GITHUB_WORKSPACE/dist/"
+          ls -l "$GITHUB_WORKSPACE/dist"
       - uses: actions/upload-artifact@v4
         with:
           name: tono-${{ runner.os }}
-          path: ${{ matrix.files }}
+          path: dist/*
           if-no-files-found: error
       - name: Attach to the release
         if: github.event_name == 'release'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: shopt -s nullglob && gh release upload "${{ github.event.release.tag_name }}" ${{ matrix.files }} --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/* --clobber
