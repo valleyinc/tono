@@ -3,12 +3,18 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# Universal binary: Apple silicon and Intel.
-swift build -c release --arch arm64 --arch x86_64
+# Universal binary (Apple silicon + Intel) needs full Xcode; with only the Command Line Tools, build for this Mac.
+if [[ "$(xcode-select -p 2>/dev/null)" == *Xcode*.app* ]]; then
+  swift build -c release --arch arm64 --arch x86_64
+  BIN=.build/apple/Products/Release/Tono
+else
+  swift build -c release
+  BIN=.build/release/Tono
+fi
 APP="build/Tono.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/apple/Products/Release/Tono "$APP/Contents/MacOS/"
+cp "$BIN" "$APP/Contents/MacOS/"
 cp Resources/Info.plist "$APP/Contents/"
 
 if [[ ! -f Resources/AppIcon.icns ]]; then

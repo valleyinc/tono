@@ -4,8 +4,8 @@ The same equalizer as the macOS app — 10 bands (31 Hz – 16 kHz, ±12 dB), th
 controls, preamp and automatic headroom — in a small [Tauri](https://tauri.app) app. The UI is plain
 HTML/CSS/JS (`ui/`); the core is Rust (`src-tauri/`).
 
-> **Status: preview.** Linux is tested end to end against a real PipeWire in CI; Windows is unit-tested and
-> needs a real machine with Equalizer APO for a final check.
+> **Status: preview** (x64 only). Linux is tested end to end against a real PipeWire in CI; Windows is
+> unit-tested in CI. Neither has been tried on much real hardware yet — [issues](https://github.com/valleyinc/tono/issues) welcome.
 
 ## How the sound gets equalized
 
@@ -19,8 +19,17 @@ Requirements: **Linux** with PipeWire (most distros since 2022: Ubuntu 22.10+, F
 
 ## Install
 
-Installers (`.deb`, `.rpm`, `.AppImage`, Windows setup `.exe`) are attached to the
-[releases](https://github.com/valleyinc/tono/releases) once a release is built by CI.
+Download from [Releases](https://github.com/valleyinc/tono/releases) (since 1.0.1):
+
+| | File | |
+|---|---|---|
+| Debian / Ubuntu | `Tono_<version>_amd64.deb` | `sudo apt install ./Tono_<version>_amd64.deb` |
+| Fedora / openSUSE | `Tono-<version>-1.x86_64.rpm` | `sudo dnf install ./Tono-<version>-1.x86_64.rpm` |
+| Any distro | `Tono_<version>_amd64.AppImage` | `chmod +x` it and run |
+| Windows 10/11 | `Tono_<version>_x64-setup.exe` | install [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) first |
+
+Checksums: `Tono-<version>-desktop.sha256`. The Windows installer isn't code-signed yet, so SmartScreen may
+warn: **More info › Run anyway**.
 
 ## Develop
 
