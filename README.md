@@ -78,6 +78,6 @@ call: −33 dB without compensation, −3 dB with it, and no overshoot when the 
 **Upgrading.** Presets and settings from earlier builds (`com.vdeserto.equalizer`,
 `com.vdeserto.qcyequalizer`) are imported on first launch.
 
----
+## License
 
-<p align="center">© 2026 Valley Inc.</p>
+[MIT](LICENSE) © 2026 Valley Inc.
