@@ -1,12 +1,12 @@
 import CoreAudio
 import SwiftUI
 
-// MARK: Cartão do aparelho
+// MARK: Device card
 
 struct DeviceCard: View {
     @Environment(EQModel.self) private var model
     @Environment(\.colorScheme) private var scheme
-    // último fone Bluetooth visto: permite reconectar depois de desconectar
+    // last Bluetooth headphones seen: allows reconnecting after disconnecting
     @AppStorage("lastBluetoothUID") private var lastBTUID = ""
     @AppStorage("lastBluetoothName") private var lastBTName = ""
     @State private var linking = false
@@ -17,7 +17,7 @@ struct DeviceCard: View {
         let lit = model.isRunning
         VStack(spacing: 10) {
             ZStack {
-                // luz na cor do sistema: acende com o EQ ligado
+                // glow in the system color: lights up when the EQ is on
                 RadialGradient(colors: [Theme.accent.opacity(lit ? 0.5 : 0), .clear], center: .center, startRadius: 2, endRadius: 66)
                     .scaleEffect(x: 1.4, y: 1)
                 Ellipse().fill(.black.opacity(scheme == .dark ? 0.5 : 0.16))
@@ -45,7 +45,7 @@ struct DeviceCard: View {
             }
             bluetoothButton(dev)
             if model.isRunning && model.keepVolumeDuringCalls {
-                // só aparece enquanto a compensação de chamada está agindo
+                // only shown while call compensation is active
                 TimelineView(.periodic(from: .now, by: 0.3)) { _ in
                     if model.callCompensationDB > 1 {
                         Label("Call detected · volume preserved", systemImage: "phone.fill")
@@ -62,7 +62,7 @@ struct DeviceCard: View {
             VStack(spacing: 8) {
                 PowerSwitch(isOn: lit, enabled: dev != nil) { model.toggle() }
                     .keyboardShortcut("e", modifiers: .command)
-                // os dois textos ocupam o mesmo espaço (o maior deles): a chave não "anda" ao alternar
+                // both labels take the same space (the larger one): the switch doesn't "move" when toggled
                 ZStack {
                     powerLabel("Equalizer on").opacity(lit ? 1 : 0)
                     powerLabel("Equalizer off").opacity(lit ? 0 : 1)
@@ -81,7 +81,7 @@ struct DeviceCard: View {
         }
     }
 
-    /// "Desconectar" para o fone Bluetooth atual; "Conectar <fone>" quando o último fone não está mais na lista.
+    /// "Disconnect" for the current Bluetooth headphones; "Connect <name>" when the last ones are no longer listed.
     @ViewBuilder private func bluetoothButton(_ dev: OutputDevice?) -> some View {
         let canDisconnect = dev?.isBluetooth == true && BluetoothLink.address(fromUID: dev!.uid) != nil
         let canConnect = !canDisconnect && !lastBTUID.isEmpty && !model.devices.contains { $0.uid == lastBTUID }
@@ -104,7 +104,7 @@ struct DeviceCard: View {
                     .background(Capsule().fill(Theme.accent.opacity(0.13)))
                     .contentShape(Capsule())
                 }
-                .buttonStyle(.plain) // desenhado aqui: o botão nativo perde a cor com a janela sem foco
+                .buttonStyle(.plain) // drawn here: the native button loses its color when the window is unfocused
                 .disabled(linking)
                 if linkFailed {
                     Text("Couldn’t reach the headphones. Turn them on and try again.")

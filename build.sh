@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Compila e empacota "build/Tono.app".  Uso: ./build.sh [--install]
+# Builds and packages "build/Tono.app".  Usage: ./build.sh [--install]
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -15,10 +15,10 @@ if [[ ! -f Resources/AppIcon.icns ]]; then
   iconutil -c icns build/AppIcon.iconset -o Resources/AppIcon.icns
 fi
 cp Resources/AppIcon.icns "$APP/Contents/Resources/"
-cp -R Resources/Artwork/ "$APP/Contents/Resources/"          # fotos de aparelhos conhecidos (opcional)
-cp -R Resources/Localization/*.lproj "$APP/Contents/Resources/" # textos traduzidos
+cp -R Resources/Artwork/ "$APP/Contents/Resources/"          # device artwork
+cp -R Resources/Localization/*.lproj "$APP/Contents/Resources/" # translations
 
-# Assinatura ad-hoc: o TCC precisa de uma identidade estável para lembrar a permissão de áudio.
+# Ad-hoc signature: TCC needs a stable identity to remember the audio permission.
 codesign --force --deep --sign - --identifier com.valleyinc.tono "$APP"
 echo "OK: $APP"
 

@@ -1,10 +1,10 @@
 import CoreAudio
 import Foundation
 
-/// Liga o pipeline: tap global (silencia a saída original) → aggregate privado [tap + fone] → IOProc com o EQ.
+/// Runs the pipeline: output tap (mutes the original sound) → private aggregate [tap + device] → IOProc with the EQ.
 ///
-/// Nenhum driver virtual é necessário: o Process Tap do macOS 14.2+ captura o mix de todos os apps,
-/// e o aggregate entrega esse áudio como "entrada" de um device cuja "saída" é o aparelho escolhido.
+/// No virtual driver needed: the macOS 14.2+ process tap captures the mix of every app,
+/// and the aggregate delivers that audio as the "input" of a device whose "output" is the chosen device.
 final class TapEQEngine {
     let processor = EQProcessor()
     private lazy var calls = CallDetector(flag: processor.callActive)
@@ -14,7 +14,7 @@ final class TapEQEngine {
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var aggregateID = AudioObjectID(kAudioObjectUnknown)
     private var procID: AudioDeviceIOProcID?
-    private let ioQueue = DispatchQueue(label: "equalizer.io", qos: .userInteractive)
+    private let ioQueue = DispatchQueue(label: "tono.io", qos: .userInteractive)
 
     func start(outputUID: String) throws {
         stop()
@@ -63,13 +63,13 @@ final class TapEQEngine {
 
     private func createTap(outputUID: String) throws {
         let exclude = CA.ownProcessObject().map { [$0] } ?? []
-        // Tap do stream do próprio fone: sai no formato dele (ex.: 44,1 kHz), sem reamostragem no caminho.
-        // O tap global sai na taxa do mix do sistema (48 kHz) e obriga a converter → "Original" soava diferente.
+        // Tap on the device's own stream: comes out in its format (e.g. 44.1 kHz), with no resampling on the way.
+        // The global tap runs at the system mix rate (48 kHz) and forces a conversion → "Original" sounded different.
         func make(_ desc: CATapDescription) -> OSStatus {
             desc.uuid = UUID()
-            desc.name = "Equalizer Tap"
+            desc.name = "Tono Tap"
             desc.isPrivate = true
-            desc.muteBehavior = .mutedWhenTapped // o som "cru" some só enquanto o EQ está lendo o tap
+            desc.muteBehavior = .mutedWhenTapped // the "raw" sound is muted only while the EQ reads the tap
             tapUID = desc.uuid.uuidString
             return AudioHardwareCreateProcessTap(desc, &tapID)
         }
@@ -77,12 +77,12 @@ final class TapEQEngine {
         if st != noErr { st = make(CATapDescription(stereoGlobalTapButExcludeProcesses: exclude)) }
         if st != noErr { throw CoreAudioError(what: String(localized: "Couldn’t create the process tap"), status: st, isTapFailure: true) }
 
-        // Segundo tap, NÃO silenciado, só deste processo: mede o ducking que o HAL aplica à nossa saída.
+        // Second tap, NOT muted, only on this process: measures the ducking the HAL applies to our output.
         monitorTapUID = nil
         if let me = CA.ownProcessObject() {
             let mon = CATapDescription(processes: [me], deviceUID: outputUID, stream: 0)
             mon.uuid = UUID()
-            mon.name = "Equalizer Monitor"
+            mon.name = "Tono Monitor"
             mon.isPrivate = true
             mon.muteBehavior = .unmuted
             if AudioHardwareCreateProcessTap(mon, &monitorTapID) == noErr { monitorTapUID = mon.uuid.uuidString }
@@ -98,10 +98,10 @@ final class TapEQEngine {
             kAudioAggregateDeviceIsStackedKey: false,
             kAudioAggregateDeviceTapAutoStartKey: true,
             kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: outputUID]],
-            // a ordem importa: o tap global vira o buffer de entrada 0, o monitor o buffer 1
+            // order matters: the output tap becomes input buffer 0, the monitor buffer 1
             kAudioAggregateDeviceTapListKey: ([tapUID] + (monitorTapUID.map { [$0] } ?? [])).map {
                 [kAudioSubTapUIDKey: $0, kAudioSubTapDriftCompensationKey: true,
-                 kAudioSubTapDriftCompensationQualityKey: kAudioAggregateDriftCompensationMaxQuality] // padrão é médio: tira brilho
+                 kAudioSubTapDriftCompensationQualityKey: kAudioAggregateDriftCompensationMaxQuality] // default is medium: dulls the highs
             },
         ]
         try check(AudioHardwareCreateAggregateDevice(description as CFDictionary, &aggregateID),
@@ -114,8 +114,8 @@ final class TapEQEngine {
         return AudioObjectGetPropertyData(tapID, &addr, 0, nil, &size, &fmt) == noErr ? fmt.mSampleRate : 0
     }
 
-    /// Latência total de saída em quadros: device + safety offset + buffer do aggregate + stream.
-    /// No Bluetooth isso passa de 100 ms; sem compensar, o espectro "adianta" em relação ao som.
+    /// Total output latency in frames: device + safety offset + aggregate buffer + stream.
+    /// Over Bluetooth this exceeds 100 ms; without compensation the spectrum runs "ahead" of the sound.
     func outputLatency(of outputUID: String) -> Int {
         let out = kAudioObjectPropertyScopeOutput
         let dev = OutputDevice.all().first { $0.uid == outputUID }?.id ?? aggregateID
@@ -128,13 +128,13 @@ final class TapEQEngine {
         return min(frames, EQProcessor.scopeSize - 4096)
     }
 
-    /// Diagnóstico (selftest): formato do tap global e qualidade de reamostragem efetiva de cada sub-tap.
+    /// Diagnostics (selftest): tap format and the effective resampling quality of each sub-tap.
     func diagnostics() -> [String] {
         var out: [String] = []
         var fmt = AudioStreamBasicDescription(); var size = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
         var addr = AudioObjectPropertyAddress(mSelector: kAudioTapPropertyFormat, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
         if AudioObjectGetPropertyData(tapID, &addr, 0, nil, &size, &fmt) == noErr {
-            out.append("tap: \(Int(fmt.mSampleRate)) Hz, \(fmt.mChannelsPerFrame) canais, \(fmt.mBitsPerChannel) bits")
+            out.append("tap: \(Int(fmt.mSampleRate)) Hz, \(fmt.mChannelsPerFrame) channels, \(fmt.mBitsPerChannel) bits")
         }
         addr.mSelector = kAudioObjectPropertyOwnedObjects
         size = 0
@@ -150,7 +150,7 @@ final class TapEQEngine {
                 var cls: AudioClassID = 0; qs = 4
                 qa.mSelector = kAudioObjectPropertyClass
                 AudioObjectGetPropertyData(id, &qa, 0, nil, &qs, &cls)
-                out.append("objeto \(id) [\(cls == kAudioSubTapClassID ? "sub-tap" : "sub-device")]: drift=\(d) qualidade=0x\(String(q, radix: 16))")
+                out.append("object \(id) [\(cls == kAudioSubTapClassID ? "sub-tap" : "sub-device")]: drift=\(d) quality=0x\(String(q, radix: 16))")
             }
         }
         return out
